@@ -18,6 +18,25 @@ function ProductDetails({ product, onBack }) {
 
     // Remove spaces and formatting from phone number
     const cleanPhone = sellerPhone.replace(/[^\d+]/g, "");
+    const whatsappPhone = sellerPhone.replace(/\D/g, "");
+
+    const formattedWhatsappPhone = whatsappPhone.startsWith("0")
+        ? "88" + whatsappPhone
+        : whatsappPhone.startsWith("880")
+            ? whatsappPhone
+            : "880" + whatsappPhone;
+
+    const whatsappMessage = `Hello ${sellerName},
+
+I am interested in your product "${product.name}" listed on ShareMart.
+
+Could you please provide more details about this product?
+
+Thank you.`;
+
+    const whatsappLink = `https://wa.me/${formattedWhatsappPhone}?text=${encodeURIComponent(
+        whatsappMessage
+    )}`;
 
     const emailSubject = `Inquiry about ${product.name}`;
 
@@ -137,6 +156,24 @@ Thank you.`;
                                     disabled
                                 >
                                     ✉ Email Not Available
+                                </button>
+
+                            )}
+                            {sellerPhone ? (
+                                <a
+                                    href={whatsappLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="whatsapp-seller-btn"
+                                >
+                                    WhatsApp Chat
+                                </a>
+                            ) : (
+                                <button
+                                    className="whatsapp-seller-btn"
+                                    disabled
+                                >
+                                    WhatsApp Not Available
                                 </button>
                             )}
 
