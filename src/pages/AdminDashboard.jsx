@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Building2,
   UserCog,
+  Mail,
 } from "lucide-react";
 import "./AdminDashboard.css";
 import { toast } from "react-toastify";
@@ -55,7 +56,11 @@ function AdminDashboard() {
 
   const [editingRole, setEditingRole] = useState(null);
   const [editingPermission, setEditingPermission] = useState(null);
-
+  const [contacts, setContacts] = useState([]);
+  const [totalMessages, setTotalMessages] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [selectedContact, setSelectedContact] = useState(null);
   const token = localStorage.getItem("token");
 
 
@@ -171,6 +176,62 @@ function AdminDashboard() {
       setError(err.message);
     } finally {
       setLoadingDonations(false);
+    }
+  };
+  const getContacts = async () => {
+    try {
+      setLoadingContacts(true);
+
+      const data = await request(`${API}/contacts`);
+
+      setContacts(data.contacts || []);
+      setTotalMessages(data.totalMessages || 0);
+      setUnreadMessages(data.unreadMessages || 0);
+    } catch (err) {
+      toast.error(err.message || "Failed to load contact messages.");
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const updateContactStatus = async (contactId, status) => {
+    try {
+      const data = await request(`${API}/contacts/${contactId}`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      });
+
+      toast.success(data.message || "Message status updated.");
+
+      setSelectedContact((prev) =>
+        prev?._id === contactId ? data.contact : prev
+      );
+
+      await getContacts();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const deleteContact = async (contactId) => {
+    if (!window.confirm("Are you sure you want to delete this message?")) {
+      return;
+    }
+
+    try {
+      const data = await request(`${API}/contacts/${contactId}`, {
+        method: "DELETE",
+      });
+
+      toast.success(data.message || "Message deleted successfully.");
+
+      setSelectedContact((prev) =>
+        prev?._id === contactId ? null : prev
+      );
+
+      await getContacts();
+    } catch (err) {
+      toast.error(err.message);
     }
   };
 
@@ -560,6 +621,7 @@ function AdminDashboard() {
       section === "ngos") {
       getUsers();
     }
+    if (section === "contacts") getContacts();
   };
 
   const logout = () => {
@@ -747,7 +809,16 @@ function AdminDashboard() {
               <span>Pending Donations ({pendingDonations.length})</span>
             )}
           </button>
-
+          <button
+            className={`sidebar-item ${activeSection === "contacts" ? "active" : ""
+              }`}
+            onClick={() => showSection("contacts")}
+          >
+            <Mail size={20} />
+            {sidebarOpen && (
+              <span>Contact Messages ({unreadMessages})</span>
+            )}
+          </button>
           <button
             className={`sidebar-item ${activeSection === "roles" ? "active" : ""
               }`}
@@ -1166,6 +1237,187 @@ function AdminDashboard() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Contact Messages */}
+        {activeSection === "contacts" && (
+          <div className="dashboard-section contact-admin-section">
+            <div className="section-header">
+              <div>
+                <h2>Contact Messages</h2>
+                <p>View and manage messages received from ShareMart users.</p>
+              </div>
+
+              <button onClick={getContacts}>
+                <RefreshCw size={15} />
+                Refresh
+              </button>
+            </div>
+
+            <div className="contact-admin-stats">
+              <div>
+                <Mail size={22} />
+                <div>
+                  <p>Total Messages</p>
+                  <h3>{totalMessages}</h3>
+                </div>
+              </div>
+
+              <div>
+                <Mail size={22} />
+                <div>
+                  <p>Unread Messages</p>
+                  <h3>{unreadMessages}</h3>
+                </div>
+              </div>
+            </div>
+
+            {loadingContacts ? (
+              <div className="empty-dashboard">
+                <p>Loading contact messages...</p>
+              </div>
+            ) : contacts.length === 0 ? (
+              <div className="empty-dashboard">
+                <Mail size={40} />
+                <h3>No contact messages found</h3>
+                <p>Messages submitted through Contact Us will appear here.</p>
+              </div>
+            ) : (
+              <div className="contact-admin-list">
+                {contacts.map((contact) => (
+                  <div className="contact-admin-card" key={contact._id}>
+                    <div className="contact-admin-card-header">
+                      <div>
+                        <h3>{contact.name}</h3>
+                        <p>{contact.email}</p>
+                      </div>
+
+                      <span
+                        className={`contact-status ${contact.status === "Unread" ? "unread" : "read"
+                          }`}
+                      >
+                        {contact.status}
+                      </span>
+                    </div>
+
+                    <div className="contact-admin-details">
+                      <p>
+                        <strong>Subject:</strong>{" "}
+                        {contact.subject || "No Subject"}
+                      </p>
+
+                      <p>
+                        <strong>Received:</strong>{" "}
+                        {contact.createdAt
+                          ? new Date(contact.createdAt).toLocaleString()
+                          : "Not available"}
+                      </p>
+
+                      <p className="contact-admin-message">
+                        {contact.message}
+                      </p>
+                    </div>
+
+                    <div className="contact-admin-actions">
+                      <button
+                        className="contact-view-btn"
+                        onClick={() => {
+                          setSelectedContact(contact);
+
+                          if (contact.status === "Unread") {
+                            updateContactStatus(contact._id, "Read");
+                          }
+                        }}
+                      >
+                        View Message
+                      </button>
+                      <button
+                        className="contact-reply-btn"
+                        onClick={() => {
+                          const subject = encodeURIComponent(
+                            `Re: ${contact.subject || "Your message to ShareMart"}`
+                          );
+
+                          const body = encodeURIComponent(
+                            `Hello ${contact.name},\n\nThank you for contacting ShareMart.\n\n`
+                          );
+
+                          window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
+                        }}
+                      >
+                        <Mail size={15} />
+                        Reply via Email
+                      </button>
+                      <button
+                        className="contact-status-btn"
+                        onClick={() => {
+                          const subject = encodeURIComponent(
+                            `Re: ${contact.subject || "Your message to ShareMart"}`
+                          );
+
+                          const body = encodeURIComponent(
+                            `Hello ${contact.name},\n\nThank you for contacting ShareMart.\n\n`
+                          );
+
+                          const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                            contact.email
+                          )}&su=${subject}&body=${body}`;
+
+                          window.open(gmailUrl, "_blank", "noopener,noreferrer");
+                        }}
+                      >
+                        Mark as {contact.status === "Read" ? "Unread" : "Read"}
+                      </button>
+
+                      <button
+                        className="contact-delete-btn"
+                        onClick={() => deleteContact(contact._id)}
+                      >
+                        <Trash2 size={15} />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {selectedContact && (
+              <div className="contact-modal-overlay">
+                <div className="contact-message-modal">
+                  <button
+                    className="contact-modal-close"
+                    onClick={() => setSelectedContact(null)}
+                  >
+                    ×
+                  </button>
+
+                  <h2>Message Details</h2>
+
+                  <p><strong>Name:</strong> {selectedContact.name}</p>
+                  <p><strong>Email:</strong> {selectedContact.email}</p>
+                  <p><strong>Subject:</strong> {selectedContact.subject || "No Subject"}</p>
+                  <p>
+                    <strong>Date:</strong>{" "}
+                    {selectedContact.createdAt
+                      ? new Date(selectedContact.createdAt).toLocaleString()
+                      : "Not available"}
+                  </p>
+
+                  <div className="contact-modal-message">
+                    {selectedContact.message}
+                  </div>
+
+                  <button
+                    className="contact-view-btn"
+                    onClick={() => setSelectedContact(null)}
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             )}
           </div>
