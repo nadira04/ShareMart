@@ -19,6 +19,9 @@ import DiscountPage from "./pages/DiscountPage";
 import AddDonation from "./pages/AddDonation";
 import DonationPage from "./pages/DonationPage";
 import MyRequests from "./pages/MyRequests";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import Contact from "./pages/Contact";
 
 function App() {
   const [authMode, setAuthMode] = useState(null);
@@ -42,6 +45,7 @@ function App() {
 
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState("success");
+  const [showContact, setShowContact] = useState(false);
 
   const showToast = (message, type = "success") => {
     setToastMessage(message);
@@ -61,6 +65,7 @@ function App() {
     setShowAddDonation(false);
     setShowDonationPage(false);
     setShowMyRequests(false);
+    setShowContact(false);
   };
 
   const handleLoginSuccess = () => {
@@ -93,17 +98,19 @@ function App() {
 
   const isAdmin = userRoles.includes("admin");
 
-  const activePage = showMyRequests
-    ? "donations"
-    : showDonationPage || showAddDonation
+  const activePage = showContact
+    ? "contact"
+    : showMyRequests
       ? "donations"
-      : showDiscountPage
-        ? "discount"
-        : showMarketplace
-          ? "marketplace"
-          : showDashboard || showAddProduct || showAddDiscountProduct
-            ? "dashboard"
-            : "home";
+      : showDonationPage || showAddDonation
+        ? "donations"
+        : showDiscountPage
+          ? "discount"
+          : showMarketplace
+            ? "marketplace"
+            : showDashboard || showAddProduct || showAddDiscountProduct
+              ? "dashboard"
+              : "home";
 
   const goHome = () => {
     resetPages();
@@ -144,7 +151,10 @@ function App() {
     resetPages();
     setShowDiscountPage(true);
   };
-
+  const goToContact = () => {
+    resetPages();
+    setShowContact(true);
+  };
   const goToAddDiscountProduct = () => {
     resetPages();
     setShowAddDiscountProduct(true);
@@ -163,29 +173,26 @@ function App() {
         onMarketplaceClick={() => goToMarketplace()}
         onDiscountClick={goToDiscountPage}
         onDonatedItemClick={goToDonations}
+        onContactClick={goToContact}
       />
 
-      {showMyRequests ? (
+      {showContact ? (
+        <Contact />
+      ) : showMyRequests ? (
         <MyRequests onBack={goToDashboard} />
-
       ) : showDonationPage ? (
         <DonationPage />
-
       ) : showAddDonation ? (
         <AddDonation
           onBack={goToDashboard}
           onSuccess={goToDashboard}
         />
-
       ) : showAddProduct ? (
         <AddProduct />
-
       ) : showAddDiscountProduct ? (
         <AddDiscountProduct onBack={goToDashboard} />
-
       ) : showDiscountPage ? (
         <DiscountPage />
-
       ) : showMarketplace ? (
         <Marketplace
           selectedCategory={selectedCategory}
@@ -193,10 +200,8 @@ function App() {
           isLoggedIn={isLoggedIn}
           onLoginClick={() => setAuthMode("login")}
         />
-
       ) : showDashboard && isAdmin ? (
         <AdminDashboard />
-
       ) : showDashboard ? (
         <DynamicDashboard
           onAddProduct={() => {
@@ -210,10 +215,8 @@ function App() {
           onCreateDonation={goToAddDonation}
           onLogout={handleLogout}
         />
-
       ) : (
         <main>
-
           <Hero
             onDonateClick={goToDonations}
             onMarketplaceClick={() => goToMarketplace()}
@@ -239,10 +242,8 @@ function App() {
           />
 
           <HowItWorks />
-
         </main>
       )}
-
       <Footer />
 
       {authMode && (
@@ -269,7 +270,15 @@ function App() {
           <span>{toastMessage}</span>
         </div>
       )}
-
+      <ToastContainer
+        position="top-right"
+        autoClose={2500}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
     </div>
   );
 }

@@ -1,14 +1,7 @@
-
 const express = require("express");
 const router = express.Router();
 
-const {
-    createContact,
-    getContacts,
-    updateContactStatus,
-    deleteContact
-} = require("../controllers/contactController");
-
+const { createContact } = require("../controllers/contactController");
 router.post("/", createContact);
 
 module.exports = router;

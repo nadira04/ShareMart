@@ -20,6 +20,7 @@ function Navbar({
   onMarketplaceClick,
   onDonatedItemClick,
   onDiscountClick,
+  onContactClick,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -96,9 +97,10 @@ function Navbar({
           </a>
 
           <a
-            onClick={() => handleNavigation(onHomeClick)}
+            className={activePage === "contact" ? "active" : ""}
+            onClick={() => handleNavigation(onContactClick)}
           >
-            About Us
+            Contact Us
           </a>
 
           {isLoggedIn && (

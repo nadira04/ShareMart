@@ -18,7 +18,7 @@ import {
   UserCog,
 } from "lucide-react";
 import "./AdminDashboard.css";
-
+import { toast } from "react-toastify";
 const API = "https://sharemart.onrender.com/api/admin";
 const DONATION_API = "https://sharemart.onrender.com/api/donations";
 
@@ -270,10 +270,9 @@ function AdminDashboard() {
       setShowRoleForm(false);
 
       await getRoles();
-
-      alert(data.message || "Role created successfully.");
+      toast.success(data.message || "Role created successfully!");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -301,15 +300,15 @@ function AdminDashboard() {
 
       await getRoles();
 
-      alert("Role updated successfully.");
+      toast.success("Role updated successfully!");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
   const deleteRole = async (roleId, name) => {
     if (name.toLowerCase() === "admin") {
-      alert("Admin role cannot be deleted.");
+      toast.error("Admin role cannot be deleted.");
       return;
     }
 
@@ -325,9 +324,9 @@ function AdminDashboard() {
       await getRoles();
       await getUsers();
 
-      alert("Role deleted successfully.");
+      toast.success("Role deleted successfully!");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -366,12 +365,11 @@ function AdminDashboard() {
 
       setSelectedPermissions({});
 
-      alert(
-        data.message ||
-        "Permission created and assigned to Admin successfully."
+      toast.success(
+        data.message || "Permission created and assigned to Admin!"
       );
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -399,9 +397,9 @@ function AdminDashboard() {
 
       await getPermissions();
 
-      alert("Permission updated successfully.");
+      toast.success("Permission updated successfully.");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -420,9 +418,9 @@ function AdminDashboard() {
 
       setSelectedPermissions({});
 
-      alert("Permission deleted successfully.");
+      toast.success("Permission deleted successfully.");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -542,9 +540,9 @@ function AdminDashboard() {
 
       await getUsers();
 
-      alert("User deleted successfully.");
+      toast.success("User deleted successfully.");
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
