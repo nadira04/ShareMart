@@ -3,9 +3,7 @@ import { useState } from "react";
 
 import {
   ShoppingCart,
-  MapPin,
   User,
-  ChevronDown,
   Menu,
   X,
 } from "lucide-react";
@@ -129,12 +127,6 @@ function Navbar({
 
         <div className="nav-actions">
 
-          <button className="location-btn">
-            <MapPin size={16} />
-            Dhaka, Bangladesh
-            <ChevronDown size={15} />
-          </button>
-
           <button className="cart-btn">
             <ShoppingCart size={21} />
             <span className="cart-number">2</span>
@@ -152,9 +144,12 @@ function Navbar({
             <button
               className="login-btn desktop-login-btn"
               onClick={onLogout}
+              title={`${user?.name || "User"} | Logout`}
             >
               <User size={18} />
-              {user?.name || "User"} | Logout
+              <span className="nav-user-text">
+                {user?.name || "User"} | Logout
+              </span>
             </button>
           )}
 

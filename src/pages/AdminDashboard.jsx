@@ -1345,11 +1345,17 @@ function AdminDashboard() {
                             `Hello ${contact.name},\n\nThank you for contacting ShareMart.\n\n`
                           );
 
-                          window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
+                          const gmailUrl =
+                            `https://mail.google.com/mail/?view=cm&fs=1` +
+                            `&to=${encodeURIComponent(contact.email)}` +
+                            `&su=${subject}` +
+                            `&body=${body}`;
+
+                          window.open(gmailUrl, "_blank");
                         }}
                       >
                         <Mail size={15} />
-                        Reply via Email
+                        Reply via Gmail
                       </button>
                       <button
                         className="contact-status-btn"

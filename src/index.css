@@ -1006,3 +1006,31 @@ footer {
   background-color: #999;
   cursor: not-allowed;
 }
+
+/* Keep navbar items in one line */
+.nav-content {
+  flex-wrap: nowrap;
+}
+
+.nav-links {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.nav-links a {
+  white-space: nowrap;
+}
+
+.nav-actions {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.desktop-login-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nav-user-text {
+  white-space: nowrap;
+}
