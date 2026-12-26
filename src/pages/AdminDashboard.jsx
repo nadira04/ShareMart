@@ -1,10 +1,10 @@
+
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Users,
   ShoppingBag,
   Heart,
-  Settings,
   LogOut,
   Menu,
   Shield,
@@ -14,10 +14,13 @@ import {
   Pencil,
   ClipboardCheck,
   RefreshCw,
+  Building2,
+  UserCog,
 } from "lucide-react";
 import "./AdminDashboard.css";
 
 const API = "https://sharemart.onrender.com/api/admin";
+const DONATION_API = "https://sharemart.onrender.com/api/donations";
 
 function AdminDashboard() {
   const [message, setMessage] = useState("");
@@ -28,12 +31,14 @@ function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
+
   const [pendingProducts, setPendingProducts] = useState([]);
+  const [pendingDonations, setPendingDonations] = useState([]);
 
   const [loadingProducts, setLoadingProducts] = useState(false);
-  const [processingProduct, setProcessingProduct] = useState("");
-  const [pendingDonations, setPendingDonations] = useState([]);
   const [loadingDonations, setLoadingDonations] = useState(false);
+
+  const [processingProduct, setProcessingProduct] = useState("");
   const [processingDonation, setProcessingDonation] = useState("");
 
   const [showRoleForm, setShowRoleForm] = useState(false);
@@ -46,17 +51,22 @@ function AdminDashboard() {
 
   const [selectedRoles, setSelectedRoles] = useState({});
   const [selectedPermissions, setSelectedPermissions] = useState({});
+  const [expandedRole, setExpandedRole] = useState(null);
 
   const [editingRole, setEditingRole] = useState(null);
   const [editingPermission, setEditingPermission] = useState(null);
 
   const token = localStorage.getItem("token");
 
+
+
   const request = async (url, options = {}) => {
     const response = await fetch(url, {
       ...options,
       headers: {
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.body
+          ? { "Content-Type": "application/json" }
+          : {}),
         Authorization: `Bearer ${token}`,
         ...options.headers,
       },
@@ -70,6 +80,27 @@ function AdminDashboard() {
 
     return data;
   };
+
+
+  const getRoleName = (role) => {
+    if (typeof role === "string") return role.toLowerCase();
+    return role?.name?.toLowerCase() || "";
+  };
+
+  const hasRole = (user, roleName) =>
+    user.roles?.some(
+      (role) => getRoleName(role) === roleName.toLowerCase()
+    );
+  const normalUsers = users.filter((user) =>
+    hasRole(user, "user")
+  );
+
+  const sellers = users.filter((user) => hasRole(user, "seller"));
+  const donors = users.filter((user) => hasRole(user, "donor"));
+  const ngos = users.filter((user) => hasRole(user, "ngo"));
+
+
+
 
   useEffect(() => {
     getAdminDashboard();
@@ -121,7 +152,6 @@ function AdminDashboard() {
       setLoadingProducts(true);
 
       const data = await request(`${API}/pending-products`);
-
       setPendingProducts(data.products || []);
     } catch (err) {
       setError(err.message);
@@ -134,9 +164,7 @@ function AdminDashboard() {
     try {
       setLoadingDonations(true);
 
-      const data = await request(
-        "https://sharemart.onrender.com/api/donations/admin/pending"
-      );
+      const data = await request(`${DONATION_API}/admin/pending`);
 
       setPendingDonations(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -146,51 +174,11 @@ function AdminDashboard() {
     }
   };
 
-  const updateDonationStatus = async (donationId, action) => {
-    const actionText = action === "Approved" ? "approve" : "reject";
-
-    if (
-      !window.confirm(
-        `Are you sure you want to ${actionText} this donation?`
-      )
-    ) {
-      return;
-    }
-
-    try {
-      setError("");
-      setMessage("");
-      setProcessingDonation(donationId);
-
-      const data = await request(
-        `https://sharemart.onrender.com/api/donations/admin/${donationId}/review`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ action }),
-        }
-      );
-
-      setMessage(
-        data.message ||
-        `Donation ${action.toLowerCase()} successfully.`
-      );
-
-      await getPendingDonations();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setProcessingDonation("");
-    }
-  };
 
   const updateProductStatus = async (productId, action) => {
     const actionText = action === "approve" ? "approve" : "reject";
 
-    if (
-      !window.confirm(
-        `Are you sure you want to ${actionText} this product?`
-      )
-    ) {
+    if (!window.confirm(`Are you sure you want to ${actionText} this product?`)) {
       return;
     }
 
@@ -219,6 +207,46 @@ function AdminDashboard() {
     }
   };
 
+
+  const updateDonationStatus = async (donationId, action) => {
+    const actionText = action === "Approved" ? "approve" : "reject";
+
+    if (
+      !window.confirm(
+        `Are you sure you want to ${actionText} this donation?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setError("");
+      setMessage("");
+      setProcessingDonation(donationId);
+
+      const data = await request(
+        `${DONATION_API}/admin/${donationId}/review`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ action }),
+        }
+      );
+
+      setMessage(
+        data.message ||
+        `Donation ${action.toLowerCase()} successfully.`
+      );
+
+      await getPendingDonations();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProcessingDonation("");
+    }
+  };
+
+
+
   const createRole = async (e) => {
     e.preventDefault();
 
@@ -231,7 +259,7 @@ function AdminDashboard() {
       const data = await request(`${API}/roles`, {
         method: "POST",
         body: JSON.stringify({
-          name: roleName,
+          name: roleName.trim(),
           description: roleDescription,
           permissions: [],
         }),
@@ -261,7 +289,7 @@ function AdminDashboard() {
       await request(`${API}/roles/${editingRole._id}`, {
         method: "PUT",
         body: JSON.stringify({
-          name: roleName,
+          name: roleName.trim(),
           description: roleDescription,
         }),
       });
@@ -280,7 +308,7 @@ function AdminDashboard() {
   };
 
   const deleteRole = async (roleId, name) => {
-    if (name === "admin") {
+    if (name.toLowerCase() === "admin") {
       alert("Admin role cannot be deleted.");
       return;
     }
@@ -303,6 +331,15 @@ function AdminDashboard() {
     }
   };
 
+  const openEditRole = (role) => {
+    setEditingRole(role);
+    setRoleName(role.name);
+    setRoleDescription(role.description || "");
+    setShowRoleForm(true);
+  };
+
+
+
   const createPermission = async (e) => {
     e.preventDefault();
 
@@ -312,10 +349,10 @@ function AdminDashboard() {
     }
 
     try {
-      await request(`${API}/permissions`, {
+      const data = await request(`${API}/permissions`, {
         method: "POST",
         body: JSON.stringify({
-          name: permissionName,
+          name: permissionName.trim(),
           description: permissionDescription,
         }),
       });
@@ -325,8 +362,14 @@ function AdminDashboard() {
       setShowPermissionForm(false);
 
       await getPermissions();
+      await getRoles();
 
-      alert("Permission created successfully.");
+      setSelectedPermissions({});
+
+      alert(
+        data.message ||
+        "Permission created and assigned to Admin successfully."
+      );
     } catch (err) {
       alert(err.message);
     }
@@ -344,7 +387,7 @@ function AdminDashboard() {
       await request(`${API}/permissions/${editingPermission._id}`, {
         method: "PUT",
         body: JSON.stringify({
-          name: permissionName,
+          name: permissionName.trim(),
           description: permissionDescription,
         }),
       });
@@ -375,15 +418,32 @@ function AdminDashboard() {
       await getPermissions();
       await getRoles();
 
+      setSelectedPermissions({});
+
       alert("Permission deleted successfully.");
     } catch (err) {
       alert(err.message);
     }
   };
 
+  const openEditPermission = (permission) => {
+    setEditingPermission(permission);
+    setPermissionName(permission.name);
+    setPermissionDescription(permission.description || "");
+    setShowPermissionForm(true);
+  };
+
+
   const handleRoleChange = (userId, roleId) => {
     setSelectedRoles((prev) => {
-      const current = prev[userId] || [];
+      const user = users.find((item) => item._id === userId);
+
+      const current =
+        prev[userId] ||
+        user?.roles?.map((role) =>
+          typeof role === "string" ? role : role._id
+        ) ||
+        [];
 
       return {
         ...prev,
@@ -429,8 +489,10 @@ function AdminDashboard() {
 
     setSelectedPermissions((prev) => {
       const current =
-        prev[roleId] ||
-        role?.permissions?.map((permission) => permission._id) ||
+        prev[roleId] ??
+        role?.permissions?.map((permission) =>
+          typeof permission === "string" ? permission : permission._id
+        ) ??
         [];
 
       return {
@@ -442,7 +504,6 @@ function AdminDashboard() {
     });
   };
 
-
   const updateRolePermissions = async (roleId, permissionIds) => {
     try {
       setError("");
@@ -450,11 +511,12 @@ function AdminDashboard() {
 
       await request(`${API}/roles/${roleId}`, {
         method: "PUT",
-        body: JSON.stringify({ permissions: permissionIds }),
+        body: JSON.stringify({
+          permissions: permissionIds,
+        }),
       });
 
       setMessage("Permissions updated successfully.");
-
 
       await getRoles();
 
@@ -462,11 +524,11 @@ function AdminDashboard() {
         ...prev,
         [roleId]: permissionIds,
       }));
-
     } catch (err) {
       setError(err.message);
     }
   };
+
 
   const deleteUser = async (userId, name) => {
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) {
@@ -486,18 +548,20 @@ function AdminDashboard() {
     }
   };
 
-  const openEditRole = (role) => {
-    setEditingRole(role);
-    setRoleName(role.name);
-    setRoleDescription(role.description || "");
-    setShowRoleForm(true);
-  };
 
-  const openEditPermission = (permission) => {
-    setEditingPermission(permission);
-    setPermissionName(permission.name);
-    setPermissionDescription(permission.description || "");
-    setShowPermissionForm(true);
+  const showSection = (section) => {
+    setActiveSection(section);
+    setMessage("");
+    setError("");
+
+    if (section === "pending-products") getPendingProducts();
+    if (section === "pending-donations") getPendingDonations();
+    if (section === "users" ||
+      section === "sellers" ||
+      section === "donors" ||
+      section === "ngos") {
+      getUsers();
+    }
   };
 
   const logout = () => {
@@ -505,107 +569,106 @@ function AdminDashboard() {
     localStorage.removeItem("user");
     window.location.reload();
   };
-  const normalUsers = users.filter(
-    (user) =>
-      !user.roles?.length ||
-      user.roles.some((role) => role.name === "user")
-  );
-
-  const sellers = users.filter((user) =>
-    user.roles?.some((role) => role.name === "seller")
-  );
-
-  const donors = users.filter((user) =>
-    user.roles?.some((role) => role.name === "donor")
-  );
 
 
-  const showSection = (section) => {
-    setActiveSection(section);
-    setMessage("");
-    setError("");
 
-    if (section === "pending-products") {
-      getPendingProducts();
-    }
+  const renderUserRow = (user) => {
+    const currentRoles =
+      selectedRoles[user._id] ??
+      user.roles?.map((role) =>
+        typeof role === "string" ? role : role._id
+      ) ??
+      [];
 
-    if (section === "pending-donations") {
-      getPendingDonations();
-    }
-  };
+    return (
+      <div key={user._id} className="user-row">
+        <div className="user-info">
+          <strong>{user.name}</strong>
+          <p className="user-email">{user.email}</p>
 
-
-  const renderUserRow = (user) => (
-    <div key={user._id} className="user-row">
-      <div className="user-info">
-        <strong>{user.name}</strong>
-        <p className="user-email">{user.email}</p>
-
-        <div className="user-role-list">
-          {user.roles?.length > 0 ? (
-            user.roles.map((role) => (
-              <span key={role._id} className="role-badge">
-                {role.name}
-              </span>
-            ))
-          ) : (
-            <span className="role-badge">No Role</span>
-          )}
+          <div className="user-role-list">
+            {user.roles?.length > 0 ? (
+              user.roles.map((role, index) => (
+                <span
+                  key={typeof role === "string" ? role : role._id || index}
+                  className="role-badge"
+                >
+                  {getRoleName(role)}
+                </span>
+              ))
+            ) : (
+              <span className="role-badge">No Role</span>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="user-actions">
-        <div className="role-selector">
-          {roles
-            .filter((role) => role.name !== "admin")
-            .map((role) => {
-              const current =
-                selectedRoles[user._id] ||
-                user.roles?.map((item) => item._id) ||
-                [];
-
-              return (
+        <div className="user-actions">
+          <div className="role-selector">
+            {roles
+              .filter((role) => role.name.toLowerCase() !== "admin")
+              .map((role) => (
                 <label key={role._id} className="role-checkbox">
                   <input
                     type="checkbox"
-                    checked={current.includes(role._id)}
+                    checked={currentRoles.includes(role._id)}
                     onChange={() => handleRoleChange(user._id, role._id)}
                   />
                   <span>{role.name}</span>
                 </label>
-              );
-            })}
+              ))}
+
+            <button
+              className="save-role-btn"
+              onClick={() => updateRoles(user._id, currentRoles)}
+            >
+              Save Roles
+            </button>
+          </div>
 
           <button
-            className="save-role-btn"
-            onClick={() =>
-              updateRoles(
-                user._id,
-                selectedRoles[user._id] ||
-                user.roles?.map((role) => role._id) ||
-                []
-              )
-            }
+            className="delete-user-btn"
+            onClick={() => deleteUser(user._id, user.name)}
           >
-            Save Roles
+            <Trash2 size={14} />
+            Delete
           </button>
         </div>
+      </div>
+    );
+  };
 
-        <button
-          className="delete-user-btn"
-          onClick={() => deleteUser(user._id, user.name)}
-        >
-          <Trash2 size={14} />
-          Delete
+
+  const renderUserSection = (title, description, userList, emptyText) => (
+    <div className="dashboard-section">
+      <div className="section-header">
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+
+        <button onClick={getUsers}>
+          <RefreshCw size={15} />
+          Refresh
         </button>
       </div>
+
+      {userList.length === 0 ? (
+        <div className="empty-dashboard">
+          <Users size={40} />
+          <h3>{emptyText}</h3>
+        </div>
+      ) : (
+        userList.map(renderUserRow)
+      )}
     </div>
   );
 
   return (
     <div className="dashboard-container">
+      {/* Sidebar */}
       <aside
-        className={`dashboard-sidebar ${sidebarOpen ? "open" : "closed"}`}
+        className={`dashboard-sidebar ${sidebarOpen ? "open" : "closed"
+          }`}
       >
         <div className="dashboard-logo">
           <div className="logo-icon">♻</div>
@@ -633,7 +696,7 @@ function AdminDashboard() {
             onClick={() => showSection("users")}
           >
             <Users size={20} />
-            {sidebarOpen && <span>Users</span>}
+            {sidebarOpen && <span>Users ({normalUsers.length})</span>}
           </button>
 
           <button
@@ -642,8 +705,28 @@ function AdminDashboard() {
             onClick={() => showSection("sellers")}
           >
             <ShoppingBag size={20} />
-            {sidebarOpen && <span>Sellers</span>}
+            {sidebarOpen && <span>Sellers ({sellers.length})</span>}
           </button>
+
+          <button
+            className={`sidebar-item ${activeSection === "donors" ? "active" : ""
+              }`}
+            onClick={() => showSection("donors")}
+          >
+            <Heart size={20} />
+            {sidebarOpen && <span>Donors ({donors.length})</span>}
+          </button>
+
+          <button
+            className={`sidebar-item ${activeSection === "ngos" ? "active" : ""
+              }`}
+            onClick={() => showSection("ngos")}
+          >
+            <Building2 size={20} />
+            {sidebarOpen && <span>NGOs ({ngos.length})</span>}
+          </button>
+
+
 
           <button
             className={`sidebar-item ${activeSection === "pending-products" ? "active" : ""
@@ -668,15 +751,6 @@ function AdminDashboard() {
           </button>
 
           <button
-            className={`sidebar-item ${activeSection === "donors" ? "active" : ""
-              }`}
-            onClick={() => showSection("donors")}
-          >
-            <Heart size={20} />
-            {sidebarOpen && <span>Donors</span>}
-          </button>
-
-          <button
             className={`sidebar-item ${activeSection === "roles" ? "active" : ""
               }`}
             onClick={() => showSection("roles")}
@@ -693,15 +767,6 @@ function AdminDashboard() {
             <KeyRound size={20} />
             {sidebarOpen && <span>Permissions</span>}
           </button>
-
-          <button
-            className={`sidebar-item ${activeSection === "settings" ? "active" : ""
-              }`}
-            onClick={() => showSection("settings")}
-          >
-            <Settings size={20} />
-            {sidebarOpen && <span>Settings</span>}
-          </button>
         </div>
 
         <button className="sidebar-item logout" onClick={logout}>
@@ -710,7 +775,9 @@ function AdminDashboard() {
         </button>
       </aside>
 
+      {/* Main Content */}
       <div className="dashboard-main">
+        {/* Topbar */}
         <div className="dashboard-topbar">
           <button
             className="menu-btn"
@@ -733,6 +800,7 @@ function AdminDashboard() {
           </div>
         </div>
 
+        {/* Dashboard Overview */}
         {activeSection === "dashboard" && (
           <>
             <div className="dashboard-welcome">
@@ -746,33 +814,75 @@ function AdminDashboard() {
 
             <div className="dashboard-cards">
               <div className="dashboard-card">
-                <div className="card-icon"><Users size={24} /></div>
-                <div><p>Total Users</p><h3>{users.length}</h3></div>
+                <div className="card-icon">
+                  <Users size={24} />
+                </div>
+                <div>
+                  <p>Users</p>
+                  <h3>{normalUsers.length}</h3>
+                </div>
               </div>
 
               <div className="dashboard-card">
-                <div className="card-icon"><ShoppingBag size={24} /></div>
-                <div><p>Sellers</p><h3>{sellers.length}</h3></div>
+                <div className="card-icon">
+                  <ShoppingBag size={24} />
+                </div>
+                <div>
+                  <p>Sellers</p>
+                  <h3>{sellers.length}</h3>
+                </div>
               </div>
 
               <div className="dashboard-card">
-                <div className="card-icon"><Heart size={24} /></div>
-                <div><p>Donors</p><h3>{donors.length}</h3></div>
+                <div className="card-icon">
+                  <Heart size={24} />
+                </div>
+                <div>
+                  <p>Donors</p>
+                  <h3>{donors.length}</h3>
+                </div>
               </div>
 
               <div className="dashboard-card">
-                <div className="card-icon"><Shield size={24} /></div>
-                <div><p>Total Roles</p><h3>{roles.length}</h3></div>
+                <div className="card-icon">
+                  <Building2 size={24} />
+                </div>
+                <div>
+                  <p>NGOs</p>
+                  <h3>{ngos.length}</h3>
+                </div>
+              </div>
+
+
+
+              <div className="dashboard-card">
+                <div className="card-icon">
+                  <Shield size={24} />
+                </div>
+                <div>
+                  <p>Total Roles</p>
+                  <h3>{roles.length}</h3>
+                </div>
               </div>
 
               <div className="dashboard-card">
-                <div className="card-icon"><KeyRound size={24} /></div>
-                <div><p>Permissions</p><h3>{permissions.length}</h3></div>
+                <div className="card-icon">
+                  <KeyRound size={24} />
+                </div>
+                <div>
+                  <p>Permissions</p>
+                  <h3>{permissions.length}</h3>
+                </div>
               </div>
 
               <div className="dashboard-card">
-                <div className="card-icon"><ClipboardCheck size={24} /></div>
-                <div><p>Pending Products</p><h3>{pendingProducts.length}</h3></div>
+                <div className="card-icon">
+                  <ClipboardCheck size={24} />
+                </div>
+                <div>
+                  <p>Pending Products</p>
+                  <h3>{pendingProducts.length}</h3>
+                </div>
               </div>
             </div>
 
@@ -785,7 +895,7 @@ function AdminDashboard() {
                 <button onClick={() => showSection("users")}>
                   <Users size={25} />
                   <strong>Manage Users</strong>
-                  <span>View and manage users</span>
+                  <span>Users with only the user role</span>
                 </button>
 
                 <button onClick={() => showSection("sellers")}>
@@ -794,16 +904,29 @@ function AdminDashboard() {
                   <span>View seller accounts</span>
                 </button>
 
-                <button onClick={() => showSection("pending-products")}>
-                  <ClipboardCheck size={25} />
-                  <strong>Pending Products</strong>
-                  <span>Review and approve product requests</span>
-                </button>
-
                 <button onClick={() => showSection("donors")}>
                   <Heart size={25} />
                   <strong>Manage Donors</strong>
                   <span>View donor accounts</span>
+                </button>
+
+                <button onClick={() => showSection("ngos")}>
+                  <Building2 size={25} />
+                  <strong>Manage NGOs</strong>
+                  <span>View NGO accounts</span>
+                </button>
+
+
+                <button onClick={() => showSection("pending-products")}>
+                  <ClipboardCheck size={25} />
+                  <strong>Pending Products</strong>
+                  <span>Review seller product requests</span>
+                </button>
+
+                <button onClick={() => showSection("pending-donations")}>
+                  <Heart size={25} />
+                  <strong>Pending Donations</strong>
+                  <span>Review donation requests</span>
                 </button>
 
                 <button onClick={() => showSection("roles")}>
@@ -822,6 +945,41 @@ function AdminDashboard() {
           </>
         )}
 
+        {/* User Sections */}
+        {activeSection === "users" &&
+          renderUserSection(
+            "Users",
+            "Users who have only the user role assigned.",
+            normalUsers,
+            "No normal users found"
+          )}
+
+        {activeSection === "sellers" &&
+          renderUserSection(
+            "Sellers",
+            "Users who have the seller role.",
+            sellers,
+            "No sellers found"
+          )}
+
+        {activeSection === "donors" &&
+          renderUserSection(
+            "Donors",
+            "Users who have the donor role.",
+            donors,
+            "No donors found"
+          )}
+
+        {activeSection === "ngos" &&
+          renderUserSection(
+            "NGOs",
+            "Users who have the NGO role.",
+            ngos,
+            "No NGOs found"
+          )}
+
+
+        {/* Pending Products */}
         {activeSection === "pending-products" && (
           <div className="dashboard-section">
             <div className="section-header">
@@ -913,6 +1071,7 @@ function AdminDashboard() {
           </div>
         )}
 
+        {/* Pending Donations */}
         {activeSection === "pending-donations" && (
           <div className="dashboard-section">
             <div className="section-header">
@@ -956,22 +1115,19 @@ function AdminDashboard() {
                     <div className="pending-product-info">
                       <h3>{donation.title}</h3>
                       <p>{donation.description}</p>
-                      <p>
-                        <strong>Category:</strong> {donation.category}
-                      </p>
-                      <p>
-                        <strong>Quantity:</strong> {donation.quantity}
-                      </p>
-                      <p>
-                        <strong>Location:</strong> {donation.location}
-                      </p>
+                      <p><strong>Category:</strong> {donation.category}</p>
+                      <p><strong>Quantity:</strong> {donation.quantity}</p>
+                      <p><strong>Location:</strong> {donation.location}</p>
 
-                      {donation.category === "Food" && donation.expiryDate && (
-                        <p>
-                          <strong>Expiry Date:</strong>{" "}
-                          {new Date(donation.expiryDate).toLocaleDateString()}
-                        </p>
-                      )}
+                      {donation.category === "Food" &&
+                        donation.expiryDate && (
+                          <p>
+                            <strong>Expiry Date:</strong>{" "}
+                            {new Date(
+                              donation.expiryDate
+                            ).toLocaleDateString()}
+                          </p>
+                        )}
 
                       <p>
                         <strong>Donor:</strong>{" "}
@@ -1017,70 +1173,13 @@ function AdminDashboard() {
           </div>
         )}
 
-
-        {activeSection === "users" && (
-          <div className="dashboard-section">
-            <div className="section-header">
-              <div>
-                <h2>Users</h2>
-                <p>Manage normal users and their roles.</p>
-              </div>
-            </div>
-
-            {normalUsers.length === 0 ? (
-              <div className="empty-dashboard">
-                <Users size={40} />
-                <h3>No users found</h3>
-                <p>Normal users will appear here.</p>
-              </div>
-            ) : normalUsers.map(renderUserRow)}
-          </div>
-        )}
-
-        {activeSection === "sellers" && (
-          <div className="dashboard-section">
-            <div className="section-header">
-              <div>
-                <h2>Sellers</h2>
-                <p>Manage users who have the seller role.</p>
-              </div>
-            </div>
-
-            {sellers.length === 0 ? (
-              <div className="empty-dashboard">
-                <ShoppingBag size={40} />
-                <h3>No sellers found</h3>
-                <p>Users with seller role will appear here.</p>
-              </div>
-            ) : sellers.map(renderUserRow)}
-          </div>
-        )}
-
-        {activeSection === "donors" && (
-          <div className="dashboard-section">
-            <div className="section-header">
-              <div>
-                <h2>Donors</h2>
-                <p>Manage users who have the donor role.</p>
-              </div>
-            </div>
-
-            {donors.length === 0 ? (
-              <div className="empty-dashboard">
-                <Heart size={40} />
-                <h3>No donors found</h3>
-                <p>Users with donor role will appear here.</p>
-              </div>
-            ) : donors.map(renderUserRow)}
-          </div>
-        )}
-
+        {/* Roles */}
         {activeSection === "roles" && (
           <div className="dashboard-section">
             <div className="section-header">
               <div>
-                <h2>Roles</h2>
-                <p>Create roles and control their permissions.</p>
+                <h2>Roles & Permissions</h2>
+                <p>Create roles and manage their permissions.</p>
               </div>
 
               <button
@@ -1098,103 +1197,183 @@ function AdminDashboard() {
 
             {showRoleForm && (
               <form
-                className="role-form"
+                className="role-form role-edit-form"
                 onSubmit={editingRole ? updateRole : createRole}
               >
-                <input
-                  placeholder="Role name"
-                  value={roleName}
-                  onChange={(e) => setRoleName(e.target.value)}
-                />
-                <input
-                  placeholder="Role description"
-                  value={roleDescription}
-                  onChange={(e) => setRoleDescription(e.target.value)}
-                />
-                <button type="submit">
-                  {editingRole ? "Update Role" : "Create Role"}
-                </button>
+                <h3>
+                  {editingRole ? "Update Role" : "Create New Role"}
+                </h3>
+
+                <label>
+                  Role Name
+                  <input
+                    type="text"
+                    placeholder="e.g. seller"
+                    value={roleName}
+                    onChange={(e) => setRoleName(e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  Role Description
+                  <textarea
+                    placeholder="Describe this role..."
+                    value={roleDescription}
+                    onChange={(e) => setRoleDescription(e.target.value)}
+                    rows={4}
+                  />
+                </label>
+
+                <div className="role-edit-actions">
+                  <button
+                    type="button"
+                    className="cancel-permission-btn"
+                    onClick={() => {
+                      setShowRoleForm(false);
+                      setEditingRole(null);
+                      setRoleName("");
+                      setRoleDescription("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button type="submit" className="create-permission-btn">
+                    {editingRole ? "Update Role" : "Create Role"}
+                  </button>
+                </div>
               </form>
             )}
 
             <div className="roles-list">
               {roles.map((role) => {
                 const currentPermissions =
-                  selectedPermissions[role._id] ||
-                  role.permissions?.map((permission) => permission._id) ||
+                  selectedPermissions[role._id] ??
+                  role.permissions?.map((permission) =>
+                    typeof permission === "string"
+                      ? permission
+                      : permission._id
+                  ) ??
                   [];
+
+                const isExpanded = expandedRole === role._id;
 
                 return (
                   <div className="role-management-card" key={role._id}>
                     <div className="role-card-header">
-                      <div>
+                      <div className="role-card-info">
                         <strong>{role.name}</strong>
                         <p>{role.description || "No description"}</p>
+
+                        <span className="role-permission-count">
+                          {currentPermissions.length} permissions assigned
+                        </span>
                       </div>
 
                       <div className="role-card-actions">
-                        <button className="edit-btn" onClick={() => openEditRole(role)}>
-                          <Pencil size={14} /> Edit
+                        <button
+                          type="button"
+                          className="edit-btn"
+                          onClick={() => openEditRole(role)}
+                        >
+                          <Pencil size={14} />
+                          Edit
                         </button>
 
-                        {role.name !== "admin" && (
+                        {role.name.toLowerCase() !== "admin" && (
                           <button
                             className="delete-role-btn"
-                            onClick={() => deleteRole(role._id, role.name)}
+                            onClick={() =>
+                              deleteRole(role._id, role.name)
+                            }
                           >
                             <Trash2 size={14} /> Delete
                           </button>
                         )}
+
+                        <button
+                          className="permission-dropdown-btn"
+                          onClick={() =>
+                            setExpandedRole(
+                              isExpanded ? null : role._id
+                            )
+                          }
+                        >
+                          {isExpanded
+                            ? "Hide Permissions"
+                            : "View Permissions"}
+                          <span>{isExpanded ? "▲" : "▼"}</span>
+                        </button>
                       </div>
                     </div>
 
-                    <div className="permission-title">
-                      <KeyRound size={16} /> Manage Permissions
-                    </div>
+                    {isExpanded && (
+                      <div className="role-permissions-content">
+                        <h4>
+                          <KeyRound size={16} />
+                          Permissions for {role.name}
+                        </h4>
 
-                    <div className="permission-checkbox-grid">
-                      {permissions.map((permission) => (
-                        <label
-                          key={permission._id}
-                          className="permission-checkbox"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={currentPermissions.includes(permission._id)}
-                            onChange={() =>
-                              handlePermissionChange(role._id, permission._id)
-                            }
-                          />
-                          <div>
-                            <strong>{permission.name}</strong>
-                            {permission.description && (
-                              <small>{permission.description}</small>
-                            )}
+                        {permissions.length === 0 ? (
+                          <p>No permissions available.</p>
+                        ) : (
+                          <div className="permission-checkbox-grid">
+                            {permissions.map((permission) => (
+                              <label
+                                key={permission._id}
+                                className="permission-checkbox"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={currentPermissions.includes(
+                                    permission._id
+                                  )}
+                                  onChange={() =>
+                                    handlePermissionChange(
+                                      role._id,
+                                      permission._id
+                                    )
+                                  }
+                                />
+
+                                <div>
+                                  <strong>{permission.name}</strong>
+                                  <small>
+                                    {permission.description ||
+                                      "No description"}
+                                  </small>
+                                </div>
+                              </label>
+                            ))}
                           </div>
-                        </label>
-                      ))}
-                    </div>
+                        )}
 
-                    <div className="role-permission-footer">
-                      <span>
-                        {currentPermissions.length} permissions selected
-                      </span>
-                      <button
-                        className="save-permission-btn"
-                        onClick={() =>
-                          updateRolePermissions(role._id, currentPermissions)
-                        }
-                      >
-                        Save Permissions
-                      </button>
-                    </div>
+                        <div className="role-permission-footer">
+                          <span>
+                            {currentPermissions.length} permissions selected
+                          </span>
+
+                          <button
+                            className="save-permission-btn"
+                            onClick={() =>
+                              updateRolePermissions(
+                                role._id,
+                                currentPermissions
+                              )
+                            }
+                          >
+                            Save Permissions
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
         )}
-
+        {/* Permissions */}
         {activeSection === "permissions" && (
           <div className="dashboard-section">
             <div className="section-header">
@@ -1206,38 +1385,96 @@ function AdminDashboard() {
               <button
                 className="add-role-btn"
                 onClick={() => {
-                  setEditingPermission(null);
-                  setPermissionName("");
-                  setPermissionDescription("");
-                  setShowPermissionForm(!showPermissionForm);
+                  if (showPermissionForm) {
+                    setShowPermissionForm(false);
+                    setEditingPermission(null);
+                    setPermissionName("");
+                    setPermissionDescription("");
+                  } else {
+                    setEditingPermission(null);
+                    setPermissionName("");
+                    setPermissionDescription("");
+                    setShowPermissionForm(true);
+                  }
                 }}
               >
-                <Plus size={17} /> Add Permission
+                <Plus size={17} />
+                Add Permission
               </button>
             </div>
 
             {showPermissionForm && (
               <form
-                className="role-form"
+                className="permission-form"
                 onSubmit={
-                  editingPermission ? updatePermission : createPermission
+                  editingPermission
+                    ? updatePermission
+                    : createPermission
                 }
               >
-                <input
-                  placeholder="Permission name"
-                  value={permissionName}
-                  onChange={(e) => setPermissionName(e.target.value)}
-                />
-                <input
-                  placeholder="Permission description"
-                  value={permissionDescription}
-                  onChange={(e) => setPermissionDescription(e.target.value)}
-                />
-                <button type="submit">
-                  {editingPermission
-                    ? "Update Permission"
-                    : "Create Permission"}
-                </button>
+                <div className="permission-form-heading">
+                  <div className="permission-form-icon">
+                    <KeyRound size={23} />
+                  </div>
+
+                  <div>
+                    <h3>
+                      {editingPermission
+                        ? "Update Permission"
+                        : "Create New Permission"}
+                    </h3>
+                    <p>
+                      Define a permission and describe what it allows users to do.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="permission-form-fields">
+                  <label>
+                    Permission Name
+                    <input
+                      type="text"
+                      placeholder="e.g. product.view"
+                      value={permissionName}
+                      onChange={(e) => setPermissionName(e.target.value)}
+                    />
+                    <small>Use a clear name such as product.view or user.create.</small>
+                  </label>
+
+                  <label>
+                    Permission Description
+                    <textarea
+                      placeholder="Describe what this permission allows..."
+                      value={permissionDescription}
+                      onChange={(e) =>
+                        setPermissionDescription(e.target.value)
+                      }
+                      rows={4}
+                    />
+                  </label>
+                </div>
+
+                <div className="permission-form-actions">
+                  <button
+                    type="button"
+                    className="cancel-permission-btn"
+                    onClick={() => {
+                      setShowPermissionForm(false);
+                      setEditingPermission(null);
+                      setPermissionName("");
+                      setPermissionDescription("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button type="submit" className="create-permission-btn">
+                    <Plus size={17} />
+                    {editingPermission
+                      ? "Update Permission"
+                      : "Create Permission"}
+                  </button>
+                </div>
               </form>
             )}
 
@@ -1246,7 +1483,9 @@ function AdminDashboard() {
                 <div className="permission-row" key={permission._id}>
                   <div>
                     <strong>{permission.name}</strong>
-                    <p>{permission.description || "No description"}</p>
+                    <p>
+                      {permission.description || "No description"}
+                    </p>
                   </div>
 
                   <div className="permission-actions">
@@ -1272,25 +1511,17 @@ function AdminDashboard() {
           </div>
         )}
 
-        {activeSection === "settings" && (
-          <div className="dashboard-section">
-            <div className="section-header">
-              <h2>Settings</h2>
-            </div>
-            <div className="empty-dashboard">
-              <Settings size={40} />
-              <h3>Settings</h3>
-              <p>Admin settings can be added here later.</p>
-            </div>
+        {/* API Messages */}
+        {message && (
+          <div className="dashboard-api-message">
+            {message}
           </div>
         )}
 
-        {message && (
-          <div className="dashboard-api-message">{message}</div>
-        )}
-
         {error && (
-          <div className="dashboard-api-error">{error}</div>
+          <div className="dashboard-api-error">
+            {error}
+          </div>
         )}
       </div>
     </div>

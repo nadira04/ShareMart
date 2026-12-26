@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import Navbar from "./components/Navbar";
@@ -11,7 +10,6 @@ import AuthModal from "./components/AuthModal";
 
 import AdminDashboard from "./pages/AdminDashboard";
 import DynamicDashboard from "./pages/DynamicDashboard";
-import DonorDashboard from "./pages/DonorDashboard";
 
 import AddProduct from "./pages/AddProduct";
 import AddDiscountProduct from "./pages/AddDiscountProduct";
@@ -31,7 +29,8 @@ function App() {
 
   const [showDashboard, setShowDashboard] = useState(false);
   const [showAddProduct, setShowAddProduct] = useState(false);
-  const [showAddDiscountProduct, setShowAddDiscountProduct] = useState(false);
+  const [showAddDiscountProduct, setShowAddDiscountProduct] =
+    useState(false);
   const [showMarketplace, setShowMarketplace] = useState(false);
   const [showDiscountPage, setShowDiscountPage] = useState(false);
   const [showAddDonation, setShowAddDonation] = useState(false);
@@ -87,6 +86,12 @@ function App() {
   } catch (error) {
     console.error("Could not read saved user:", error);
   }
+
+  const userRoles = (user?.roles || []).map((role) =>
+    (typeof role === "string" ? role : role?.name || "").toLowerCase()
+  );
+
+  const isAdmin = userRoles.includes("admin");
 
   const activePage = showMyRequests
     ? "donations"
@@ -182,7 +187,6 @@ function App() {
         <DiscountPage />
 
       ) : showMarketplace ? (
-
         <Marketplace
           selectedCategory={selectedCategory}
           searchQuery={searchQuery}
@@ -190,19 +194,8 @@ function App() {
           onLoginClick={() => setAuthMode("login")}
         />
 
-      ) : showDashboard && user?.permissions?.includes("role.view") ? (
+      ) : showDashboard && isAdmin ? (
         <AdminDashboard />
-
-      ) : showDashboard &&
-        user?.roles?.some((role) =>
-          (typeof role === "string" ? role : role.name)
-            ?.toLowerCase()
-            .includes("donor")
-        ) ? (
-        <DonorDashboard
-          onAddProduct={goToAddDonation}
-          onLogout={handleLogout}
-        />
 
       ) : showDashboard ? (
         <DynamicDashboard
@@ -211,9 +204,11 @@ function App() {
             setShowAddProduct(true);
           }}
           onAddDiscountProduct={goToAddDiscountProduct}
+          onViewProducts={() => goToMarketplace()}
           onViewDonations={goToDonations}
           onViewMyRequests={goToMyRequests}
           onCreateDonation={goToAddDonation}
+          onLogout={handleLogout}
         />
 
       ) : (
@@ -235,7 +230,9 @@ function App() {
           />
 
           <Categories
-            onCategorySelect={(category) => goToMarketplace(category)}
+            onCategorySelect={(category) =>
+              goToMarketplace(category)
+            }
             onViewAll={() => goToMarketplace()}
             onDonateClick={goToDonations}
             onDiscountClick={goToDiscountPage}

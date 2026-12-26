@@ -1252,3 +1252,413 @@
     font-size: 13px;
   }
 }
+
+/* Role cards */
+.roles-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.role-management-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px;
+  transition: 0.2s ease;
+}
+
+.role-management-card:hover {
+  border-color: #b7d8bd;
+}
+
+.role-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.role-card-info strong {
+  font-size: 17px;
+  color: #24352a;
+  text-transform: capitalize;
+}
+
+.role-card-info p {
+  margin: 5px 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.role-permission-count {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #edf7ef;
+  color: #2f7d3c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.role-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.permission-dropdown-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #edf7ef;
+  color: #2f7d3c;
+  border: 1px solid #cde5d1;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.permission-dropdown-btn:hover {
+  background: #dff0e2;
+}
+
+.role-permissions-content {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.role-permissions-content h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #2f7d3c;
+  font-size: 14px;
+}
+
+/* Small permission cards */
+.permission-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.permission-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px;
+  background: #f8faf8;
+  border: 1px solid #e4e9e4;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.permission-checkbox:hover {
+  border-color: #8fbd98;
+  background: #f0f8f1;
+}
+
+.permission-checkbox input {
+  margin-top: 3px;
+  accent-color: #2f7d3c;
+  cursor: pointer;
+}
+
+.permission-checkbox strong {
+  display: block;
+  font-size: 12px;
+  color: #263b2b;
+  word-break: break-word;
+}
+
+.permission-checkbox small {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.role-permission-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.role-permission-footer span {
+  color: #666;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .role-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .role-card-actions {
+    width: 100%;
+  }
+
+  .permission-dropdown-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .permission-checkbox-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Larger Permission Form */
+.permission-form {
+  width: 100%;
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+}
+
+.permission-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 28px;
+}
+
+.permission-form-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eaf5ec;
+  color: #2f7d3c;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.permission-form-heading h3 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  color: #1f2937;
+}
+
+.permission-form-heading p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.permission-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.permission-form-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.permission-form-fields input,
+.permission-form-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  outline: none;
+  font-family: inherit;
+  font-size: 15px;
+  background: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.permission-form-fields input {
+  min-height: 50px;
+}
+
+.permission-form-fields textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.permission-form-fields input:focus,
+.permission-form-fields textarea:focus {
+  border-color: #2f7d3c;
+  box-shadow: 0 0 0 3px rgba(47, 125, 60, 0.1);
+}
+
+.permission-form-fields small {
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.permission-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.create-permission-btn,
+.cancel-permission-btn {
+  min-height: 45px;
+  padding: 0 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.create-permission-btn {
+  background: #2f7d3c;
+  color: white;
+  border: none;
+}
+
+.create-permission-btn:hover {
+  background: #256530;
+}
+
+.cancel-permission-btn {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+}
+
+.cancel-permission-btn:hover {
+  background: #e5e7eb;
+}
+
+/* Role Edit Button */
+.edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.edit-btn:hover {
+  background: #eaf5ec;
+  color: #2f7d3c;
+  border-color: #2f7d3c;
+}
+
+@media (max-width: 600px) {
+  .permission-form {
+    padding: 20px;
+  }
+
+  .permission-form-heading h3 {
+    font-size: 18px;
+  }
+
+  .permission-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .create-permission-btn,
+  .cancel-permission-btn {
+    width: 100%;
+  }
+}
+
+.role-edit-form {
+  width: 100%;
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.role-edit-form h3 {
+  margin: 0;
+  font-size: 21px;
+  color: #1f2937;
+}
+
+.role-edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.role-edit-form input,
+.role-edit-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  outline: none;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.role-edit-form input {
+  min-height: 50px;
+}
+
+.role-edit-form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.role-edit-form input:focus,
+.role-edit-form textarea:focus {
+  border-color: #2f7d3c;
+  box-shadow: 0 0 0 3px rgba(47, 125, 60, 0.1);
+}
+
+.role-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}

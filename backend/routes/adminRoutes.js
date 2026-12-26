@@ -9,6 +9,11 @@ const userModel = require("../models/user");
 const Role = require("../models/role");
 const Permission = require("../models/permission");
 const productModel = require("../models/product");
+const {
+  getContacts,
+  updateContactStatus,
+  deleteContact
+} = require("../controllers/contactController");
 
 router.get(
   "/dashboard",
@@ -265,6 +270,7 @@ router.get(
   }
 );
 
+
 router.post(
   "/permissions",
   authMiddleware,
@@ -273,14 +279,16 @@ router.post(
     try {
       const { name, description } = req.body;
 
-      if (!name) {
+      if (!name || !name.trim()) {
         return res.status(400).json({
           message: "Permission name is required",
         });
       }
 
+      const permissionName = name.trim();
+
       const existingPermission = await Permission.findOne({
-        name,
+        name: permissionName,
       });
 
       if (existingPermission) {
@@ -289,13 +297,38 @@ router.post(
         });
       }
 
+      // Find Admin role first
+      const adminRole = await Role.findOne({
+        name: /^admin$/i,
+      });
+
+      if (!adminRole) {
+        return res.status(404).json({
+          message: "Admin role not found",
+        });
+      }
+
+      // Create new permission
       const permission = await Permission.create({
-        name,
+        name: permissionName,
         description,
       });
 
+      // Automatically assign permission to Admin
+      await Role.findByIdAndUpdate(
+        adminRole._id,
+        {
+          $addToSet: {
+            permissions: permission._id,
+          },
+        },
+        {
+          new: true,
+        }
+      );
+
       res.status(201).json({
-        message: "Permission created successfully",
+        message: "Permission created and assigned to Admin successfully",
         permission,
       });
     } catch (error) {
@@ -306,6 +339,7 @@ router.post(
     }
   }
 );
+
 
 router.put(
   "/permissions/:id",
@@ -511,5 +545,26 @@ router.patch(
     }
   }
 );
+// Contact Messages
 
+router.get(
+  "/contacts",
+  authMiddleware,
+  permissionMiddleware("contact.view"),
+  getContacts
+);
+
+router.put(
+  "/contacts/:id",
+  authMiddleware,
+  permissionMiddleware("contact.update"),
+  updateContactStatus
+);
+
+router.delete(
+  "/contacts/:id",
+  authMiddleware,
+  permissionMiddleware("contact.delete"),
+  deleteContact
+);
 module.exports = router;
