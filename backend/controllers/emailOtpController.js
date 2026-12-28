@@ -3,10 +3,11 @@ const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 
 const EmailOtp = require("../models/emailOtp");
-const transporter = require("../config/emailConfig");
 
 // Send OTP
 const sendCheckoutOtp = async (req, res) => {
+    let createdOtp = null;
+
     try {
         const { email } = req.body;
 
@@ -54,7 +55,7 @@ const sendCheckoutOtp = async (req, res) => {
         const otp = crypto.randomInt(100000, 1000000).toString();
         const otpHash = await bcrypt.hash(otp, 10);
 
-        await EmailOtp.create({
+        createdOtp = await EmailOtp.create({
             email: normalizedEmail,
             otpHash,
             purpose: "checkout",
@@ -63,23 +64,32 @@ const sendCheckoutOtp = async (req, res) => {
             verified: false,
         });
 
-        await transporter.sendMail({
-            from: `"ShareMart" <${process.env.EMAIL_USER}>`,
-            to: normalizedEmail,
-            subject: "ShareMart - Email Verification Code",
-            html: `
-                <div style="font-family: Arial, sans-serif; padding: 20px;">
-                    <h2>ShareMart Email Verification</h2>
-                    <p>Your checkout verification code is:</p>
-                    <h1 style="letter-spacing: 6px; color: #2f7d3c;">
-                        ${otp}
-                    </h1>
-                    <p>This code will expire in 5 minutes.</p>
-                    <p>Do not share this code with anyone.</p>
-                    <p>Thank you for using ShareMart!</p>
-                </div>
-            `,
+        const apiUrl = process.env.VERCEL_EMAIL_API_URL;
+        const secret = process.env.OTP_EMAIL_SECRET;
+
+        if (!apiUrl || !secret) {
+            throw new Error("Vercel email API configuration is missing.");
+        }
+
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${secret}`,
+            },
+            body: JSON.stringify({
+                email: normalizedEmail,
+                otp,
+            }),
         });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Vercel email service failed."
+            );
+        }
 
         return res.status(200).json({
             message: "Verification code sent successfully.",
@@ -88,7 +98,15 @@ const sendCheckoutOtp = async (req, res) => {
     } catch (error) {
         console.error("Send OTP Error:", error);
 
-        return res.status(500).json({
+        // Remove OTP if the email could not be sent
+        if (createdOtp) {
+            await EmailOtp.deleteOne({ _id: createdOtp._id })
+                .catch((deleteError) => {
+                    console.error("OTP cleanup error:", deleteError);
+                });
+        }
+
+        return res.status(502).json({
             message: "Failed to send verification code. Please try again.",
         });
     }
