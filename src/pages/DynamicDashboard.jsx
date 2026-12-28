@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 
 import {
     LayoutDashboard,
-    ShoppingBag,
     Heart,
     Plus,
     Package,
     ClipboardList,
-    Tag,
     Clock,
     RefreshCw,
     CheckCircle,
@@ -303,7 +301,7 @@ function DynamicDashboard({
                 <div className="dashboard-welcome">
 
                     <div>
-                        <h2>Welcome to ShareMart! 👋</h2>
+                        <h2>Welcome to ShareMart!</h2>
 
                         <p>
                             Your dashboard is based on the roles and
@@ -313,101 +311,7 @@ function DynamicDashboard({
 
                 </div>
 
-                {/* Permission Based Cards */}
 
-                <div className="dashboard-cards">
-
-                    {canViewProducts && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <ShoppingBag size={24} />
-                            </div>
-
-                            <div>
-                                <p>Products</p>
-                                <h3>Marketplace</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                    {canViewDonations && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <Heart size={24} />
-                            </div>
-
-                            <div>
-                                <p>Donations</p>
-                                <h3>Donation Center</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                    {canCreateProducts && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <Plus size={24} />
-                            </div>
-
-                            <div>
-                                <p>Product Access</p>
-                                <h3>Can Create</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                    {canCreateDiscounts && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <Tag size={24} />
-                            </div>
-
-                            <div>
-                                <p>Discount Access</p>
-                                <h3>Can Create</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                    {canCreateDonations && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <Plus size={24} />
-                            </div>
-
-                            <div>
-                                <p>Donation Access</p>
-                                <h3>Can Create</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                    {isNGO && (
-                        <div className="dashboard-card">
-
-                            <div className="card-icon">
-                                <ClipboardList size={24} />
-                            </div>
-
-                            <div>
-                                <p>NGO Requests</p>
-                                <h3>Track Requests</h3>
-                            </div>
-
-                        </div>
-                    )}
-
-                </div>
 
                 {/* Donor Dashboard Features */}
 

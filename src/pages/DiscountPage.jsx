@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-function DiscountPage() {
+function DiscountPage({ onProductClick }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -101,6 +101,7 @@ function DiscountPage() {
                             <div
                                 className="product-card discount-product-card"
                                 key={product._id}
+                                onClick={() => onProductClick(product)}
                             >
                                 <div className="discount-badge">
                                     {product.discountPercentage}% OFF

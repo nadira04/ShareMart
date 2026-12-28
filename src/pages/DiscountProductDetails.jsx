@@ -1,0 +1,185 @@
+
+import React from "react";
+
+const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
+    if (!product) {
+        return (
+            <section className="discount-details-page">
+                <div className="discount-details-container">
+                    <h2>Product Not Found</h2>
+                    <button className="discount-back-btn" onClick={onBack}>
+                        ← Back to Discount Products
+                    </button>
+                </div>
+            </section>
+        );
+    }
+
+    const originalPrice = Number(product.price || 0);
+    const discountPrice = Number(product.discountPrice || 0);
+    const discountPercentage = Number(product.discountPercentage || 0);
+
+    const savings = originalPrice - discountPrice;
+
+    const expiryDate = product.expiryDate
+        ? new Date(product.expiryDate)
+        : null;
+
+    const isExpired =
+        !expiryDate ||
+        Number.isNaN(expiryDate.getTime()) ||
+        expiryDate.getTime() <= Date.now();
+
+    const formattedExpiry =
+        expiryDate && !Number.isNaN(expiryDate.getTime())
+            ? expiryDate.toLocaleString("en-BD", {
+                dateStyle: "long",
+                timeStyle: "short",
+            })
+            : "Not available";
+
+    return (
+        <section className="discount-details-page">
+            <div className="discount-details-container">
+
+                {/* Back Button */}
+                <button
+                    onClick={onBack}
+                    className="discount-back-btn"
+                >
+                    ← Back to Discount Products
+                </button>
+
+                {/* Product Details */}
+                <div className="discount-details-card">
+
+                    {/* Product Image */}
+                    <div className="discount-image-section">
+
+                        {discountPercentage > 0 && (
+                            <span className="discount-image-badge">
+                                {discountPercentage}% OFF
+                            </span>
+                        )}
+
+                        {product.image ? (
+                            <img
+                                src={product.image}
+                                alt={product.name}
+                                className="discount-product-image"
+                            />
+                        ) : (
+                            <div className="discount-no-image">
+                                No Image Available
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Product Information */}
+                    <div className="discount-info-section">
+
+                        <p className="discount-category">
+                            {product.category}
+                        </p>
+
+                        <h1 className="discount-product-title">
+                            {product.name}
+                        </h1>
+
+                        {/* Price */}
+                        <div className="discount-price-section">
+
+                            <span className="discount-current-price">
+                                ৳{discountPrice.toLocaleString("en-BD", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                })}
+                            </span>
+
+                            <span className="discount-original-price">
+                                ৳{originalPrice.toLocaleString("en-BD", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                })}
+                            </span>
+
+                            <span className="discount-save-badge">
+                                Save {discountPercentage}%
+                            </span>
+
+                        </div>
+
+                        <p className="discount-savings">
+                            You save ৳{savings.toLocaleString("en-BD", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                            })}
+                        </p>
+
+                        <div className="discount-divider" />
+
+                        {/* Description */}
+                        <div className="discount-description-section">
+                            <h2>Product Description</h2>
+
+                            <p>
+                                {product.description || "No description available."}
+                            </p>
+                        </div>
+
+                        <div className="discount-divider" />
+
+                        {/* Product Information */}
+                        <div className="discount-information-grid">
+
+                            <div className="discount-information-box">
+                                <span>Category</span>
+                                <strong>
+                                    {product.category || "Not specified"}
+                                </strong>
+                            </div>
+
+                            <div className="discount-information-box">
+                                <span>Location</span>
+                                <strong>
+                                    {product.location || "Not specified"}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        {/* Expiry */}
+                        <div className="discount-expiry-box">
+                            <h3>⏰ Discount Offer Expiry</h3>
+
+                            <p>{formattedExpiry}</p>
+
+                            {isExpired && (
+                                <span className="discount-expired-message">
+                                    This offer has expired.
+                                </span>
+                            )}
+                        </div>
+
+                        {/* Buy Now */}
+                        <button
+                            type="button"
+                            onClick={onBuyNow}
+                            disabled={isExpired}
+                            className="discount-buy-btn"
+                        >
+                            {isExpired ? "Offer Expired" : "Buy Now"}
+                        </button>
+
+                        <p className="discount-footer-note">
+                            Special discounted price available for a limited time.
+                        </p>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+};
+
+export default DiscountProductDetails;

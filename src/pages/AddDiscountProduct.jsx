@@ -7,7 +7,6 @@ function AddDiscountProduct({ onBack }) {
         description: "",
         price: "",
         category: "",
-        condition: "",
         location: "",
         discountPercentage: "",
         expiryDate: "",
@@ -61,7 +60,6 @@ function AddDiscountProduct({ onBack }) {
         data.append("description", formData.description);
         data.append("price", formData.price);
         data.append("category", formData.category);
-        data.append("condition", formData.condition);
         data.append("location", formData.location);
         data.append("discountPercentage", formData.discountPercentage);
 
@@ -104,7 +102,6 @@ function AddDiscountProduct({ onBack }) {
                 description: "",
                 price: "",
                 category: "",
-                condition: "",
                 location: "",
                 discountPercentage: "",
                 expiryDate: "",
@@ -230,21 +227,7 @@ function AddDiscountProduct({ onBack }) {
                         </select>
                     </div>
 
-                    <div className="form-group">
-                        <label>Condition</label>
 
-                        <select
-                            name="condition"
-                            value={formData.condition}
-                            onChange={handleChange}
-                            required
-                        >
-                            <option value="">Select Condition</option>
-                            <option value="Like New">Like New</option>
-                            <option value="Good">Good</option>
-                            <option value="Used">Used</option>
-                        </select>
-                    </div>
 
                     <div className="form-group">
                         <label>Location</label>

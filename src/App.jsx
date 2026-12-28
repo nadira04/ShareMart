@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import Navbar from "./components/Navbar";
@@ -15,13 +16,17 @@ import AddProduct from "./pages/AddProduct";
 import AddDiscountProduct from "./pages/AddDiscountProduct";
 import Marketplace from "./pages/Marketplace";
 import DiscountPage from "./pages/DiscountPage";
+import DiscountProductDetails from "./pages/DiscountProductDetails";
+import DiscountCheckout from "./pages/DiscountCheckout";
 
 import AddDonation from "./pages/AddDonation";
 import DonationPage from "./pages/DonationPage";
 import MyRequests from "./pages/MyRequests";
+
+import Contact from "./pages/Contact";
+
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Contact from "./pages/Contact";
 
 function App() {
   const [authMode, setAuthMode] = useState(null);
@@ -34,8 +39,15 @@ function App() {
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showAddDiscountProduct, setShowAddDiscountProduct] =
     useState(false);
+
   const [showMarketplace, setShowMarketplace] = useState(false);
   const [showDiscountPage, setShowDiscountPage] = useState(false);
+  const [showDiscountDetails, setShowDiscountDetails] = useState(false);
+  const [showDiscountCheckout, setShowDiscountCheckout] = useState(false);
+
+  const [selectedDiscountProduct, setSelectedDiscountProduct] =
+    useState(null);
+
   const [showAddDonation, setShowAddDonation] = useState(false);
   const [showDonationPage, setShowDonationPage] = useState(false);
   const [showMyRequests, setShowMyRequests] = useState(false);
@@ -45,8 +57,10 @@ function App() {
 
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState("success");
+
   const [showContact, setShowContact] = useState(false);
 
+  // Toast Message
   const showToast = (message, type = "success") => {
     setToastMessage(message);
     setToastType(type);
@@ -56,34 +70,48 @@ function App() {
     }, 3000);
   };
 
+  // Reset All Pages
   const resetPages = () => {
     setShowDashboard(false);
     setShowAddProduct(false);
     setShowAddDiscountProduct(false);
+
     setShowMarketplace(false);
+
     setShowDiscountPage(false);
+    setShowDiscountDetails(false);
+    setShowDiscountCheckout(false);
+
+    setSelectedDiscountProduct(null);
+
     setShowAddDonation(false);
     setShowDonationPage(false);
     setShowMyRequests(false);
+
     setShowContact(false);
   };
 
+  // Login
   const handleLoginSuccess = () => {
     setIsLoggedIn(true);
     setAuthMode(null);
+
     showToast("Login successful!", "success");
   };
 
+  // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
     setIsLoggedIn(false);
+
     resetPages();
 
     showToast("Logout successful!", "success");
   };
 
+  // Current User
   let user = null;
 
   try {
@@ -98,13 +126,16 @@ function App() {
 
   const isAdmin = userRoles.includes("admin");
 
+  // Active Navbar Page
   const activePage = showContact
     ? "contact"
     : showMyRequests
       ? "donations"
       : showDonationPage || showAddDonation
         ? "donations"
-        : showDiscountPage
+        : showDiscountPage ||
+          showDiscountDetails ||
+          showDiscountCheckout
           ? "discount"
           : showMarketplace
             ? "marketplace"
@@ -112,8 +143,11 @@ function App() {
               ? "dashboard"
               : "home";
 
+  // Navigation Functions
+
   const goHome = () => {
     resetPages();
+
     setSelectedCategory("");
     setSearchQuery("");
   };
@@ -151,13 +185,51 @@ function App() {
     resetPages();
     setShowDiscountPage(true);
   };
+
+  // Open Discount Product Details
+  const goToDiscountProductDetails = (product) => {
+    resetPages();
+
+    setSelectedDiscountProduct(product);
+    setShowDiscountDetails(true);
+  };
+
+  // Open Discount Checkout
+  const goToDiscountCheckout = () => {
+    if (!selectedDiscountProduct) {
+      showToast("Please select a product first.", "error");
+      return;
+    }
+
+    setShowDiscountPage(false);
+    setShowDiscountDetails(false);
+    setShowDiscountCheckout(true);
+  };
+
+  // Back to Discount Product Details
+  const backToDiscountDetails = () => {
+    setShowDiscountCheckout(false);
+    setShowDiscountDetails(true);
+  };
+
   const goToContact = () => {
     resetPages();
     setShowContact(true);
   };
+
   const goToAddDiscountProduct = () => {
     resetPages();
     setShowAddDiscountProduct(true);
+  };
+
+  // Temporary Checkout Submission
+  const handleDiscountOrder = (orderData) => {
+    console.log("Discount Order:", orderData);
+
+    showToast(
+      "Checkout submitted. Backend payment integration is pending.",
+      "success"
+    );
   };
 
   return (
@@ -178,21 +250,44 @@ function App() {
 
       {showContact ? (
         <Contact />
+
       ) : showMyRequests ? (
         <MyRequests onBack={goToDashboard} />
+
       ) : showDonationPage ? (
         <DonationPage />
+
       ) : showAddDonation ? (
         <AddDonation
           onBack={goToDashboard}
           onSuccess={goToDashboard}
         />
+
       ) : showAddProduct ? (
         <AddProduct />
+
       ) : showAddDiscountProduct ? (
         <AddDiscountProduct onBack={goToDashboard} />
+
+      ) : showDiscountCheckout ? (
+        <DiscountCheckout
+          product={selectedDiscountProduct}
+          onBack={backToDiscountDetails}
+          onPlaceOrder={handleDiscountOrder}
+        />
+
+      ) : showDiscountDetails ? (
+        <DiscountProductDetails
+          product={selectedDiscountProduct}
+          onBack={goToDiscountPage}
+          onBuyNow={goToDiscountCheckout}
+        />
+
       ) : showDiscountPage ? (
-        <DiscountPage />
+        <DiscountPage
+          onProductClick={goToDiscountProductDetails}
+        />
+
       ) : showMarketplace ? (
         <Marketplace
           selectedCategory={selectedCategory}
@@ -200,8 +295,10 @@ function App() {
           isLoggedIn={isLoggedIn}
           onLoginClick={() => setAuthMode("login")}
         />
+
       ) : showDashboard && isAdmin ? (
         <AdminDashboard />
+
       ) : showDashboard ? (
         <DynamicDashboard
           onAddProduct={() => {
@@ -215,6 +312,7 @@ function App() {
           onCreateDonation={goToAddDonation}
           onLogout={handleLogout}
         />
+
       ) : (
         <main>
           <Hero
@@ -244,8 +342,10 @@ function App() {
           <HowItWorks />
         </main>
       )}
+
       <Footer />
 
+      {/* Authentication Modal */}
       {authMode && (
         <AuthModal
           mode={authMode}
@@ -261,6 +361,7 @@ function App() {
         />
       )}
 
+      {/* Custom Toast */}
       {toastMessage && (
         <div className={`success-toast ${toastType}`}>
           <span className="toast-icon">
@@ -270,6 +371,7 @@ function App() {
           <span>{toastMessage}</span>
         </div>
       )}
+
       <ToastContainer
         position="top-right"
         autoClose={2500}
@@ -279,6 +381,7 @@ function App() {
         pauseOnHover
         theme="light"
       />
+
     </div>
   );
 }

@@ -267,4 +267,9 @@
     .contact-page {
         margin-bottom: 40px;
     }
+
+    .contact-page {
+        padding-top: 55px;
+        padding-bottom: 55px;
+    }
 }
