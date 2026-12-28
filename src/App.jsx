@@ -245,7 +245,7 @@ function App() {
       }
 
       showToast(
-        `Order placed successfully! Order ID: ${data.order.orderNumber}`,
+        `Order placed successfully!`,
         "success"
       );
 

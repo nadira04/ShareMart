@@ -59,7 +59,7 @@ const signup = async (req, res) => {
       email,
       phone,
       password: hashedPassword,
-      roles: [],
+      roles: ["user"],
     });
 
     res.status(201).json({

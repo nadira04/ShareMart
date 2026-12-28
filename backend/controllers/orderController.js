@@ -17,7 +17,6 @@ const createDiscountOrder = async (req, res) => {
             manualPayment,
         } = req.body;
 
-        // Validate customer information
         if (
             !customer?.name ||
             !customer?.email ||
@@ -31,7 +30,6 @@ const createDiscountOrder = async (req, res) => {
 
         const email = customer.email.trim().toLowerCase();
 
-        // Validate quantity
         const orderQuantity = Number(quantity);
 
         if (
@@ -44,7 +42,6 @@ const createDiscountOrder = async (req, res) => {
             });
         }
 
-        // Validate payment method
         const allowedMethods = [
             "COD",
             "SSLCOMMERZ",
@@ -58,7 +55,6 @@ const createDiscountOrder = async (req, res) => {
             });
         }
 
-        // Validate manual payment details
         if (
             paymentMethod === "BKASH" ||
             paymentMethod === "NAGAD"
@@ -73,7 +69,6 @@ const createDiscountOrder = async (req, res) => {
             }
         }
 
-        // Find actual product from database
         const product = await Product.findOne({
             _id: productId,
             status: "approved",
@@ -101,7 +96,6 @@ const createDiscountOrder = async (req, res) => {
             });
         }
 
-        // Verify available product quantity
         const subtotal = Number(
             (product.discountPrice * orderQuantity).toFixed(2)
         );
@@ -110,7 +104,6 @@ const createDiscountOrder = async (req, res) => {
             (subtotal + DELIVERY_CHARGE).toFixed(2)
         );
 
-        // Require verified email for bKash/Nagad orders
         let otpRecord = null;
 
         if (
@@ -131,7 +124,6 @@ const createDiscountOrder = async (req, res) => {
             }
         }
 
-        // Generate order number
         const orderNumber =
             "SM-" +
             Date.now() +
@@ -142,6 +134,7 @@ const createDiscountOrder = async (req, res) => {
             orderNumber,
 
             customer: {
+                user: req.user?.userId || null,
                 name: customer.name.trim(),
                 email,
                 phone: customer.phone.trim(),
@@ -181,7 +174,6 @@ const createDiscountOrder = async (req, res) => {
             overallStatus: "Pending",
         });
 
-        // Consume the verified OTP so it cannot be reused
         if (otpRecord) {
             await EmailOtp.deleteOne({
                 _id: otpRecord._id,
@@ -203,6 +195,28 @@ const createDiscountOrder = async (req, res) => {
     }
 };
 
+const getMyOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({
+            "customer.user": req.user.userId,
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            message: "Order history fetched successfully.",
+            totalOrders: orders.length,
+            orders,
+        });
+
+    } catch (error) {
+        console.error("Get My Orders Error:", error);
+
+        return res.status(500).json({
+            message: "Failed to fetch order history.",
+        });
+    }
+};
+
 module.exports = {
     createDiscountOrder,
+    getMyOrders,
 };

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import {
@@ -34,9 +35,15 @@ function DynamicDashboard({
     const [donations, setDonations] = useState([]);
     const [loadingDonations, setLoadingDonations] = useState(false);
 
+    const [myOrders, setMyOrders] = useState([]);
+    const [loadingOrders, setLoadingOrders] = useState(false);
+    const [orderError, setOrderError] = useState("");
+
     const [processing, setProcessing] = useState("");
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
+
+    // Load logged-in user
 
     useEffect(() => {
         try {
@@ -122,11 +129,61 @@ function DynamicDashboard({
         }
     };
 
-    useEffect(() => {
-        if (isDonor) {
-            getDonations();
+    // Load logged-in user's order history
+
+    const getMyOrders = async () => {
+        setLoadingOrders(true);
+        setOrderError("");
+
+        try {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/orders/my-orders`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to load order history."
+                );
+            }
+
+            setMyOrders(
+                Array.isArray(data.orders) ? data.orders : []
+            );
+
+        } catch (err) {
+            setOrderError(
+                err.message || "Failed to load orders."
+            );
+
+        } finally {
+            setLoadingOrders(false);
         }
-    }, [isDonor]);
+    };
+
+    // Load data after user is available
+
+    useEffect(() => {
+        if (user) {
+            getMyOrders();
+
+            if (isDonor) {
+                getDonations();
+            }
+        }
+    }, [user]);
 
     // Accept or reject NGO request
 
@@ -249,6 +306,10 @@ function DynamicDashboard({
         (donation) => donation.status === "Donated"
     );
 
+    // Order calculations
+
+    const totalOrders = myOrders.length;
+
     return (
         <div className="dashboard-container">
 
@@ -311,7 +372,198 @@ function DynamicDashboard({
 
                 </div>
 
+                {/* My Order History */}
 
+                <div className="dashboard-section">
+
+                    <div className="section-header">
+
+                        <div>
+                            <h2>My Order History</h2>
+
+                            <p>
+                                Track your purchases and order status.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={getMyOrders}
+                            disabled={loadingOrders}
+                        >
+                            <RefreshCw size={16} />
+
+                            {loadingOrders
+                                ? "Loading..."
+                                : "Refresh"}
+                        </button>
+
+                    </div>
+
+                    <div className="dashboard-cards">
+
+                        <div className="dashboard-card">
+                            <div className="card-icon">
+                                <Package size={24} />
+                            </div>
+
+                            <div>
+                                <p>Total Orders</p>
+                                <h3>{totalOrders}</h3>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {orderError && (
+                        <div className="dashboard-api-error">
+                            {orderError}
+                        </div>
+                    )}
+
+                    {loadingOrders ? (
+
+                        <p>Loading your orders...</p>
+
+                    ) : myOrders.length === 0 ? (
+
+                        <div className="empty-dashboard">
+                            <Package size={40} />
+
+                            <h3>No orders yet</h3>
+
+                            <p>
+                                Your purchased products will appear here.
+                            </p>
+                        </div>
+
+                    ) : (
+
+                        <div className="donation-list">
+
+                            {myOrders.map((order) => (
+
+                                <div
+                                    className="dashboard-card"
+                                    key={order._id}
+                                    style={{
+                                        display: "block",
+                                        width: "100%",
+                                        marginBottom: "16px",
+                                    }}
+                                >
+
+                                    <h3>
+                                        Order #{order.orderNumber}
+                                    </h3>
+
+                                    <p>
+                                        Date:{" "}
+                                        {new Date(
+                                            order.createdAt
+                                        ).toLocaleDateString()}
+                                    </p>
+
+                                    <p>
+                                        Payment Method:{" "}
+                                        {order.paymentMethod}
+                                    </p>
+
+                                    <p>
+                                        Payment Status:{" "}
+                                        <strong>
+                                            {order.paymentStatus}
+                                        </strong>
+                                    </p>
+
+                                    <p>
+                                        Order Status:{" "}
+                                        <strong>
+                                            {order.overallStatus}
+                                        </strong>
+                                    </p>
+
+                                    <hr />
+
+                                    <h4>Ordered Products</h4>
+
+                                    {order.items?.map((item) => (
+
+                                        <div
+                                            key={item._id}
+                                            style={{
+                                                display: "flex",
+                                                gap: "15px",
+                                                alignItems: "center",
+                                                padding: "12px 0",
+                                                borderBottom: "1px solid #eee",
+                                                flexWrap: "wrap",
+                                            }}
+                                        >
+
+                                            {item.productImage && (
+                                                <img
+                                                    src={item.productImage}
+                                                    alt={item.productName}
+                                                    style={{
+                                                        width: "75px",
+                                                        height: "75px",
+                                                        objectFit: "cover",
+                                                        borderRadius: "8px",
+                                                    }}
+                                                />
+                                            )}
+
+                                            <div>
+                                                <h4>
+                                                    {item.productName}
+                                                </h4>
+
+                                                <p>
+                                                    Quantity: {item.quantity}
+                                                </p>
+
+                                                <p>
+                                                    Unit Price: ৳
+                                                    {item.unitPrice}
+                                                </p>
+
+                                                <p>
+                                                    Subtotal: ৳
+                                                    {item.subtotal}
+                                                </p>
+
+                                                <p>
+                                                    Item Status:{" "}
+                                                    <strong>
+                                                        {item.status}
+                                                    </strong>
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                    ))}
+
+                                    <p>
+                                        Delivery Charge: ৳
+                                        {order.deliveryCharge}
+                                    </p>
+
+                                    <h3 style={{ marginTop: "15px" }}>
+                                        Total: ৳{order.totalAmount}
+                                    </h3>
+
+                                </div>
+
+                            ))}
+
+                        </div>
+
+                    )}
+
+                </div>
 
                 {/* Donor Dashboard Features */}
 
@@ -782,6 +1034,7 @@ function DynamicDashboard({
                                 <strong>View Products</strong>
 
                                 <span>Browse marketplace products</span>
+
                             </button>
 
                         </div>
@@ -816,6 +1069,7 @@ function DynamicDashboard({
                                 <strong>View Donations</strong>
 
                                 <span>Browse available donations</span>
+
                             </button>
 
                         </div>
@@ -855,6 +1109,7 @@ function DynamicDashboard({
                                 <span>
                                     Track Pending, Accepted and Rejected requests
                                 </span>
+
                             </button>
 
                             <button
@@ -868,6 +1123,7 @@ function DynamicDashboard({
                                 <span>
                                     Browse available donations to request
                                 </span>
+
                             </button>
 
                         </div>
