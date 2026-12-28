@@ -223,14 +223,46 @@ function App() {
   };
 
   // Temporary Checkout Submission
-  const handleDiscountOrder = (orderData) => {
-    console.log("Discount Order:", orderData);
 
-    showToast(
-      "Checkout submitted. Backend payment integration is pending.",
-      "success"
-    );
+  const API_URL = (
+    import.meta.env.VITE_API_URL || "https://sharemart.onrender.com"
+  ).replace(/\/$/, "");
+
+  const handleDiscountOrder = async (orderData) => {
+    try {
+      const response = await fetch(`${API_URL}/api/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to place order.");
+      }
+
+      showToast(
+        `Order placed successfully! Order ID: ${data.order.orderNumber}`,
+        "success"
+      );
+
+      console.log("Saved Order:", data.order);
+
+    } catch (error) {
+      console.error("Order Error:", error);
+
+      showToast(
+        error.message || "Failed to place order.",
+        "error"
+      );
+
+      throw error;
+    }
   };
+
 
   return (
     <div className="app">

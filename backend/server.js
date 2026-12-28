@@ -13,6 +13,7 @@ const productRoutes = require("./routes/productRoutes");
 const donationRoutes = require("./routes/donationRoutes");
 const contactRoutes = require("./routes/contactRoutes");
 const emailOtpRoutes = require("./routes/emailOtpRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use("/api/donor", donorRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/donations", donationRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/email-otp", (req, res, next) => {
   console.log("EMAIL OTP ROUTE HIT:", req.method, req.originalUrl);
   next();

@@ -42,9 +42,14 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
             [name]: value,
         }));
 
-        if (name === "email" || name === "senderNumber" ||
-            name === "transactionId" || name === "verificationCode") {
+        if (name === "email") {
+            setOtpSent(false);
             setOtpVerified(false);
+
+            setFormData((prev) => ({
+                ...prev,
+                verificationCode: "",
+            }));
         }
 
         if (name === "email") {
@@ -402,14 +407,12 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
                                                 <label>Enter 6-digit Verification Code</label>
 
                                                 <input
+                                                    type="text"
                                                     name="verificationCode"
                                                     value={formData.verificationCode}
                                                     onChange={handleChange}
-                                                    placeholder="Enter 6-digit code"
-                                                    inputMode="numeric"
-                                                    maxLength={6}
-                                                    pattern="[0-9]{6}"
-                                                    required
+                                                    placeholder="Enter 6-digit OTP"
+                                                    disabled={otpVerified}
                                                 />
 
                                                 {otpVerified && (
