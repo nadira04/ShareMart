@@ -47,7 +47,6 @@ const optionalAuthMiddleware = (req, res, next) => {
   }
 };
 
-module.exports = {
-  authMiddleware,
-  optionalAuthMiddleware,
-};
+module.exports = authMiddleware;
+module.exports.authMiddleware = authMiddleware;
+module.exports.optionalAuthMiddleware = optionalAuthMiddleware;
