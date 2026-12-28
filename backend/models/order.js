@@ -54,6 +54,12 @@ const orderItemSchema = new mongoose.Schema(
             ],
             default: "Pending",
         },
+
+        // Prevent duplicate stock restoration
+        stockRestored: {
+            type: Boolean,
+            default: false,
+        },
     },
     { _id: true }
 );

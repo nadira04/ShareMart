@@ -228,12 +228,18 @@ function App() {
     import.meta.env.VITE_API_URL || "https://sharemart.onrender.com"
   ).replace(/\/$/, "");
 
+
   const handleDiscountOrder = async (orderData) => {
     try {
+      const token = localStorage.getItem("token");
+
       const response = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token && {
+            Authorization: `Bearer ${token}`,
+          }),
         },
         body: JSON.stringify(orderData),
       });
@@ -244,10 +250,7 @@ function App() {
         throw new Error(data.message || "Failed to place order.");
       }
 
-      showToast(
-        `Order placed successfully!`,
-        "success"
-      );
+      showToast("Order placed successfully!", "success");
 
       console.log("Saved Order:", data.order);
 
@@ -262,6 +265,7 @@ function App() {
       throw error;
     }
   };
+
 
 
   return (

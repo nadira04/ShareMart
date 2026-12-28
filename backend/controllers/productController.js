@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const productModel = require("../models/product");
 const cloudinary = require("../config/cloudinary");
 const userModel = require("../models/user");
+
 const uploadProductImage = async (file) => {
     if (!file) return "";
 
@@ -26,7 +27,6 @@ const uploadProductImage = async (file) => {
     return result.secure_url;
 };
 
-
 // CREATE NORMAL PRODUCT
 const createProduct = async (req, res) => {
     try {
@@ -37,6 +37,7 @@ const createProduct = async (req, res) => {
             category,
             condition,
             location,
+            stockQuantity,
         } = req.body;
 
         if (
@@ -46,10 +47,27 @@ const createProduct = async (req, res) => {
             price === "" ||
             !category ||
             !condition ||
-            !location
+            !location ||
+            stockQuantity === undefined ||
+            stockQuantity === ""
         ) {
             return res.status(400).json({
                 message: "All required fields are required",
+            });
+        }
+
+        const productPrice = Number(price);
+        const stock = Number(stockQuantity);
+
+        if (!Number.isFinite(productPrice) || productPrice <= 0) {
+            return res.status(400).json({
+                message: "Please enter a valid price",
+            });
+        }
+
+        if (!Number.isInteger(stock) || stock < 0) {
+            return res.status(400).json({
+                message: "Stock must be a non-negative whole number",
             });
         }
 
@@ -58,12 +76,15 @@ const createProduct = async (req, res) => {
         const product = await productModel.create({
             name,
             description,
-            price,
+            price: productPrice,
             category,
             condition,
             location,
             image: imageUrl,
+            stockQuantity: stock,
             seller: req.user.userId,
+            isDiscount: false,
+            isDeleted: false,
             status: "pending",
         });
 
@@ -82,7 +103,6 @@ const createProduct = async (req, res) => {
     }
 };
 
-
 // CREATE DISCOUNT PRODUCT
 const createDiscountProduct = async (req, res) => {
     try {
@@ -91,10 +111,10 @@ const createDiscountProduct = async (req, res) => {
             description,
             price,
             category,
-            condition,
             location,
             discountPercentage,
             expiryDate,
+            stockQuantity,
         } = req.body;
 
         if (
@@ -103,11 +123,12 @@ const createDiscountProduct = async (req, res) => {
             price === undefined ||
             price === "" ||
             !category ||
-            !condition ||
             !location ||
             discountPercentage === undefined ||
             discountPercentage === "" ||
-            !expiryDate
+            !expiryDate ||
+            stockQuantity === undefined ||
+            stockQuantity === ""
         ) {
             return res.status(400).json({
                 message: "All required fields are required",
@@ -116,12 +137,10 @@ const createDiscountProduct = async (req, res) => {
 
         const originalPrice = Number(price);
         const discount = Number(discountPercentage);
+        const stock = Number(stockQuantity);
         const expiry = new Date(expiryDate);
 
-        if (
-            !Number.isFinite(originalPrice) ||
-            originalPrice <= 0
-        ) {
+        if (!Number.isFinite(originalPrice) || originalPrice <= 0) {
             return res.status(400).json({
                 message: "Please enter a valid original price",
             });
@@ -134,6 +153,12 @@ const createDiscountProduct = async (req, res) => {
         ) {
             return res.status(400).json({
                 message: "Discount must be between 1 and 99 percent",
+            });
+        }
+
+        if (!Number.isInteger(stock) || stock < 0) {
+            return res.status(400).json({
+                message: "Stock must be a non-negative whole number",
             });
         }
 
@@ -157,11 +182,12 @@ const createDiscountProduct = async (req, res) => {
             description,
             price: originalPrice,
             category,
-            condition,
             location,
             image: imageUrl,
+            stockQuantity: stock,
             seller: req.user.userId,
             isDiscount: true,
+            isDeleted: false,
             discountPercentage: discount,
             discountPrice,
             expiryDate: expiry,
@@ -183,15 +209,14 @@ const createDiscountProduct = async (req, res) => {
     }
 };
 
-console.log("NEW GET PRODUCTS CONTROLLER IS RUNNING");
-// GET ALL APPROVED PRODUCTS
-
+// GET ALL APPROVED NORMAL PRODUCTS
 const getProducts = async (req, res) => {
     try {
         const products = await productModel.collection
             .find({
                 status: "approved",
                 isDiscount: { $ne: true },
+                isDeleted: { $ne: true },
             })
             .sort({ createdAt: -1 })
             .toArray();
@@ -201,7 +226,6 @@ const getProducts = async (req, res) => {
                 let seller = null;
                 let sellerId = product.seller;
 
-                // Handle Extended JSON object: { $oid: "..." }
                 if (sellerId && typeof sellerId === "object") {
                     if (sellerId.$oid) {
                         sellerId = sellerId.$oid;
@@ -210,9 +234,13 @@ const getProducts = async (req, res) => {
                     }
                 }
 
-                // Convert seller ID into a valid MongoDB ObjectId
-                if (sellerId && mongoose.Types.ObjectId.isValid(String(sellerId))) {
-                    const objectId = new mongoose.Types.ObjectId(String(sellerId));
+                if (
+                    sellerId &&
+                    mongoose.Types.ObjectId.isValid(String(sellerId))
+                ) {
+                    const objectId = new mongoose.Types.ObjectId(
+                        String(sellerId)
+                    );
 
                     const sellerData = await userModel.collection.findOne(
                         { _id: objectId },
@@ -238,6 +266,7 @@ const getProducts = async (req, res) => {
                 return {
                     ...product,
                     seller,
+                    stockQuantity: product.stockQuantity ?? 0,
                 };
             })
         );
@@ -259,33 +288,14 @@ const getProducts = async (req, res) => {
 // GET DISCOUNT PRODUCTS
 const getDiscountProducts = async (req, res) => {
     try {
-        console.log("DATABASE:", productModel.db.name);
-        console.log("COLLECTION:", productModel.collection.name);
-
-        const total = await productModel.countDocuments({
-            isDiscount: true
-        });
-
-        const approved = await productModel.countDocuments({
-            isDiscount: true,
-            status: "approved"
-        });
-
         const products = await productModel.find({
             isDiscount: true,
-            status: "approved"
-        });
-
-        console.log("TOTAL DISCOUNT:", total);
-        console.log("APPROVED DISCOUNT:", approved);
-        console.log("FOUND PRODUCTS:", products.length);
+            status: "approved",
+            isDeleted: { $ne: true },
+        }).sort({ createdAt: -1 });
 
         res.status(200).json({
-            database: productModel.db.name,
-            collection: productModel.collection.name,
-            total,
-            approved,
-            products
+            products,
         });
 
     } catch (error) {
@@ -293,21 +303,19 @@ const getDiscountProducts = async (req, res) => {
 
         res.status(500).json({
             message: "Failed to load discount products",
-            error: error.message
+            error: error.message,
         });
     }
 };
 
-
 // GET SELLER DISCOUNT HISTORY
 const getSellerDiscountHistory = async (req, res) => {
     try {
-        const products = await productModel
-            .find({
-                seller: req.user.userId,
-                isDiscount: true,
-            })
-            .sort({ createdAt: -1 });
+        const products = await productModel.find({
+            seller: req.user.userId,
+            isDiscount: true,
+            isDeleted: { $ne: true },
+        }).sort({ createdAt: -1 });
 
         res.status(200).json({
             products,
@@ -318,10 +326,212 @@ const getSellerDiscountHistory = async (req, res) => {
 
         res.status(500).json({
             message: "Failed to load discount history",
+            error: error.message,
         });
     }
 };
 
+// GET SELLER NORMAL PRODUCTS
+const getSellerProducts = async (req, res) => {
+    try {
+        const products = await productModel.find({
+            seller: req.user.userId,
+            isDiscount: { $ne: true },
+            isDeleted: { $ne: true },
+        }).sort({ createdAt: -1 });
+
+        res.status(200).json({
+            products,
+        });
+
+    } catch (error) {
+        console.log("SELLER PRODUCTS ERROR:", error);
+
+        res.status(500).json({
+            message: "Failed to load your products",
+        });
+    }
+};
+
+// EDIT OWN PRODUCT
+const updateProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid product ID",
+            });
+        }
+
+        const product = await productModel.findOne({
+            _id: id,
+            seller: req.user.userId,
+            isDiscount: { $ne: true },
+            isDeleted: { $ne: true },
+        });
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found or you do not own this product",
+            });
+        }
+
+        const {
+            name,
+            description,
+            price,
+            category,
+            condition,
+            location,
+        } = req.body;
+
+        if (price !== undefined) {
+            const productPrice = Number(price);
+
+            if (!Number.isFinite(productPrice) || productPrice <= 0) {
+                return res.status(400).json({
+                    message: "Please enter a valid price",
+                });
+            }
+
+            product.price = productPrice;
+        }
+
+        if (name !== undefined) product.name = name;
+        if (description !== undefined) product.description = description;
+        if (category !== undefined) product.category = category;
+        if (condition !== undefined) product.condition = condition;
+        if (location !== undefined) product.location = location;
+
+        if (req.file) {
+            product.image = await uploadProductImage(req.file);
+        }
+
+        await product.save();
+
+        res.status(200).json({
+            message: "Product updated successfully",
+            product,
+        });
+
+    } catch (error) {
+        console.log("UPDATE PRODUCT ERROR:", error);
+
+        res.status(500).json({
+            message: "Failed to update product",
+            error: error.message,
+        });
+    }
+};
+
+// UPDATE OWN PRODUCT STOCK
+const updateProductStock = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { stockQuantity } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid product ID",
+            });
+        }
+
+        const stock = Number(stockQuantity);
+
+        if (
+            stockQuantity === undefined ||
+            stockQuantity === "" ||
+            !Number.isInteger(stock) ||
+            stock < 0
+        ) {
+            return res.status(400).json({
+                message: "Please enter a valid stock quantity",
+            });
+        }
+
+        const product = await productModel.findOneAndUpdate(
+            {
+                _id: id,
+                seller: req.user.userId,
+                isDiscount: { $ne: true },
+                isDeleted: { $ne: true },
+            },
+            {
+                $set: { stockQuantity: stock },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found or you do not own this product",
+            });
+        }
+
+        res.status(200).json({
+            message: "Stock updated successfully",
+            product,
+        });
+
+    } catch (error) {
+        console.log("UPDATE STOCK ERROR:", error);
+
+        res.status(500).json({
+            message: "Failed to update stock",
+            error: error.message,
+        });
+    }
+};
+
+// DELETE / ARCHIVE OWN PRODUCT
+const deleteProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid product ID",
+            });
+        }
+
+        const product = await productModel.findOneAndUpdate(
+            {
+                _id: id,
+                seller: req.user.userId,
+                isDiscount: { $ne: true },
+                isDeleted: { $ne: true },
+            },
+            {
+                $set: { isDeleted: true },
+            },
+            {
+                new: true,
+            }
+        );
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found or you do not own this product",
+            });
+        }
+
+        res.status(200).json({
+            message: "Product archived successfully",
+        });
+
+    } catch (error) {
+        console.log("DELETE PRODUCT ERROR:", error);
+
+        res.status(500).json({
+            message: "Failed to delete product",
+            error: error.message,
+        });
+    }
+};
 
 module.exports = {
     createProduct,
@@ -329,4 +539,8 @@ module.exports = {
     getProducts,
     getDiscountProducts,
     getSellerDiscountHistory,
+    getSellerProducts,
+    updateProduct,
+    deleteProduct,
+    updateProductStock,
 };

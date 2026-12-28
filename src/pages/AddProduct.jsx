@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 function AddProduct() {
@@ -8,6 +9,7 @@ function AddProduct() {
         category: "",
         condition: "",
         location: "",
+        stockQuantity: "1",
     });
 
     const [image, setImage] = useState(null);
@@ -31,16 +33,20 @@ function AddProduct() {
         setMessage("");
         setError("");
 
-        const token = localStorage.getItem("token");
+        if (
+            !Number.isInteger(Number(formData.stockQuantity)) ||
+            Number(formData.stockQuantity) < 0
+        ) {
+            setError("Stock quantity must be a valid non-negative number.");
+            return;
+        }
 
+        const token = localStorage.getItem("token");
         const data = new FormData();
 
-        data.append("name", formData.name);
-        data.append("description", formData.description);
-        data.append("price", formData.price);
-        data.append("category", formData.category);
-        data.append("condition", formData.condition);
-        data.append("location", formData.location);
+        Object.entries(formData).forEach(([key, value]) => {
+            data.append(key, value);
+        });
 
         if (image) {
             data.append("image", image);
@@ -65,7 +71,9 @@ function AddProduct() {
                 return;
             }
 
-            setMessage("Product submitted successfully! Pending for admin approval.");
+            setMessage(
+                "Product submitted successfully! Pending for admin approval."
+            );
 
             setFormData({
                 name: "",
@@ -74,6 +82,7 @@ function AddProduct() {
                 category: "",
                 condition: "",
                 location: "",
+                stockQuantity: "1",
             });
 
             setImage(null);
@@ -94,10 +103,8 @@ function AddProduct() {
                 </p>
 
                 <form onSubmit={handleSubmit}>
-
                     <div className="form-group">
                         <label>Product Name</label>
-
                         <input
                             type="text"
                             name="name"
@@ -110,7 +117,6 @@ function AddProduct() {
 
                     <div className="form-group">
                         <label>Description</label>
-
                         <textarea
                             name="description"
                             placeholder="Describe your product..."
@@ -122,10 +128,10 @@ function AddProduct() {
 
                     <div className="form-group">
                         <label>Price (BDT)</label>
-
                         <input
                             type="number"
                             name="price"
+                            min="0"
                             placeholder="Example: 25000"
                             value={formData.price}
                             onChange={handleChange}
@@ -134,8 +140,24 @@ function AddProduct() {
                     </div>
 
                     <div className="form-group">
-                        <label>Category</label>
+                        <label>Available Stock Quantity</label>
+                        <input
+                            type="number"
+                            name="stockQuantity"
+                            min="0"
+                            step="1"
+                            placeholder="Example: 10"
+                            value={formData.stockQuantity}
+                            onChange={handleChange}
+                            required
+                        />
+                        <small>
+                            Enter how many units are available for sale.
+                        </small>
+                    </div>
 
+                    <div className="form-group">
+                        <label>Category</label>
                         <select
                             name="category"
                             value={formData.category}
@@ -156,7 +178,6 @@ function AddProduct() {
 
                     <div className="form-group">
                         <label>Condition</label>
-
                         <select
                             name="condition"
                             value={formData.condition}
@@ -172,7 +193,6 @@ function AddProduct() {
 
                     <div className="form-group">
                         <label>Location</label>
-
                         <input
                             type="text"
                             name="location"
@@ -185,7 +205,6 @@ function AddProduct() {
 
                     <div className="form-group">
                         <label>Product Image</label>
-
                         <input
                             id="product-image"
                             type="file"
@@ -194,28 +213,21 @@ function AddProduct() {
                         />
 
                         {image && (
-                            <small>
-                                Selected: {image.name}
-                            </small>
+                            <small>Selected: {image.name}</small>
                         )}
                     </div>
 
                     <button type="submit">
                         Add Product
                     </button>
-
                 </form>
 
                 {message && (
-                    <div className="success-message">
-                        {message}
-                    </div>
+                    <div className="success-message">{message}</div>
                 )}
 
                 {error && (
-                    <div className="error-message">
-                        {error}
-                    </div>
+                    <div className="error-message">{error}</div>
                 )}
             </div>
         </div>

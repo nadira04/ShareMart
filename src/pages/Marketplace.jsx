@@ -194,14 +194,15 @@ function Marketplace({
                                         </p>
 
                                         <div className="product-bottom">
-                                            <strong>
-                                                ৳{product.price}
-                                            </strong>
-
-                                            <span>
-                                                {product.condition}
-                                            </span>
+                                            <strong>৳{product.price}</strong>
+                                            <span>{product.condition}</span>
                                         </div>
+
+                                        <p className="product-stock">
+                                            {Number(product.stockQuantity) > 0
+                                                ? `Available Stock: ${product.stockQuantity}`
+                                                : "Stock Out"}
+                                        </p>
 
                                         <p className="product-location">
                                             📍 {product.location}
@@ -216,9 +217,12 @@ function Marketplace({
                                         <button
                                             className="view-details-btn"
                                             type="button"
+                                            disabled={Number(product.stockQuantity) <= 0}
                                             onClick={() => handleBuyNow(product)}
                                         >
-                                            Buy Now →
+                                            {Number(product.stockQuantity) > 0
+                                                ? "Buy Now →"
+                                                : "Stock Out"}
                                         </button>
 
                                     </div>

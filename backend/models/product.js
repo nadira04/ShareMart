@@ -34,11 +34,22 @@ const productSchema = new mongoose.Schema(
             type: String,
             default: "",
         },
+
+        // Seller who owns this product
         seller: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             required: true,
         },
+
+        // Available stock quantity
+        stockQuantity: {
+            type: Number,
+            required: true,
+            min: 0,
+            default: 0,
+        },
+
         isDiscount: {
             type: Boolean,
             default: false,
@@ -63,10 +74,17 @@ const productSchema = new mongoose.Schema(
             enum: ["pending", "approved", "rejected"],
             default: "pending",
         },
+        isDeleted: {
+            type: Boolean,
+            default: false,
+        },
     },
     {
         timestamps: true,
     }
 );
+
+productSchema.index({ seller: 1, createdAt: -1 });
+productSchema.index({ status: 1, isDeleted: 1 });
 
 module.exports = mongoose.model("Product", productSchema);

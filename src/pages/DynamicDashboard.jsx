@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 
 import {
-    LayoutDashboard,
     Heart,
     Plus,
     Package,
@@ -12,6 +11,7 @@ import {
     CheckCircle,
     XCircle,
     LogOut,
+    TrendingUp,
 } from "lucide-react";
 
 const API = (
@@ -32,19 +32,47 @@ function DynamicDashboard({
     const [selectedType, setSelectedType] = useState("");
     const [showCreateOptions, setShowCreateOptions] = useState(false);
 
+    // DONOR STATES
     const [donations, setDonations] = useState([]);
     const [loadingDonations, setLoadingDonations] = useState(false);
 
+    // CUSTOMER ORDER HISTORY
     const [myOrders, setMyOrders] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(false);
     const [orderError, setOrderError] = useState("");
 
+    // SELLER PRODUCT STATES
+    const [myProducts, setMyProducts] = useState([]);
+    const [loadingProducts, setLoadingProducts] = useState(false);
+    const [productError, setProductError] = useState("");
+    const [stockInputs, setStockInputs] = useState({});
+
+    // SELLER CUSTOMER ORDER STATES
+    const [sellerOrders, setSellerOrders] = useState([]);
+    const [loadingSellerOrders, setLoadingSellerOrders] = useState(false);
+    const [sellerOrderError, setSellerOrderError] = useState("");
+    const [updatingItem, setUpdatingItem] = useState("");
+
+    // SELLER ANALYTICS STATES
+    const [sellerAnalytics, setSellerAnalytics] = useState({
+        summary: {
+            totalSales: 0,
+            totalItemsSold: 0,
+            totalOrders: 0,
+        },
+        monthly: [],
+        yearly: [],
+    });
+
+    const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+    const [analyticsError, setAnalyticsError] = useState("");
+
+    // COMMON STATES
     const [processing, setProcessing] = useState("");
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
 
-    // Load logged-in user
-
+    // LOAD LOGGED-IN USER
     useEffect(() => {
         try {
             const savedUser = localStorage.getItem("user");
@@ -52,31 +80,30 @@ function DynamicDashboard({
             if (savedUser) {
                 setUser(JSON.parse(savedUser));
             }
-        } catch (error) {
-            console.error("Could not read saved user:", error);
+        } catch (err) {
+            console.error("Could not read saved user:", err);
         }
     }, []);
 
+    // USER ROLES AND PERMISSIONS
     const permissions = user?.permissions || [];
 
     const userRoles = (user?.roles || []).map((role) =>
-        (typeof role === "string" ? role : role?.name || "").toLowerCase()
+        (
+            typeof role === "string"
+                ? role
+                : role?.name || ""
+        ).toLowerCase()
     );
 
     const isDonor = userRoles.includes("donor");
-
     const isNGO = userRoles.some((role) => role.includes("ngo"));
-
     const isSeller = userRoles.includes("seller");
 
     const canViewProducts = permissions.includes("product.view");
-
     const canCreateProducts = permissions.includes("product.create");
-
     const canCreateDiscounts = permissions.includes("discount.create");
-
     const canViewDonations = permissions.includes("donation.view");
-
     const canCreateDonations = permissions.includes("donation.create");
 
     const canCreateItems =
@@ -84,8 +111,9 @@ function DynamicDashboard({
         canCreateDiscounts ||
         canCreateDonations;
 
-    // Load donor's donations
-
+    // =====================================
+    // DONOR: LOAD DONATIONS
+    // =====================================
     const getDonations = async () => {
         setLoadingDonations(true);
         setError("");
@@ -120,17 +148,16 @@ function DynamicDashboard({
                         : [];
 
             setDonations(list);
-
         } catch (err) {
             setError(err.message || "Server connection failed.");
-
         } finally {
             setLoadingDonations(false);
         }
     };
 
-    // Load logged-in user's order history
-
+    // =====================================
+    // CUSTOMER: LOAD MY ORDER HISTORY
+    // =====================================
     const getMyOrders = async () => {
         setLoadingOrders(true);
         setOrderError("");
@@ -162,31 +189,332 @@ function DynamicDashboard({
             setMyOrders(
                 Array.isArray(data.orders) ? data.orders : []
             );
-
         } catch (err) {
-            setOrderError(
-                err.message || "Failed to load orders."
-            );
-
+            setOrderError(err.message || "Failed to load orders.");
         } finally {
             setLoadingOrders(false);
         }
     };
 
-    // Load data after user is available
+    // =====================================
+    // SELLER: LOAD MY PRODUCTS
+    // =====================================
+    const getMyProducts = async () => {
+        setLoadingProducts(true);
+        setProductError("");
 
-    useEffect(() => {
-        if (user) {
-            getMyOrders();
+        try {
+            const token = localStorage.getItem("token");
 
-            if (isDonor) {
-                getDonations();
+            if (!token) {
+                throw new Error("Please login again.");
             }
+
+            const response = await fetch(
+                `${API}/products/my-products`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to load products."
+                );
+            }
+
+            const products = Array.isArray(data.products)
+                ? data.products
+                : [];
+
+            setMyProducts(products);
+
+            const stockValues = {};
+
+            products.forEach((product) => {
+                stockValues[product._id] =
+                    product.stockQuantity ?? 0;
+            });
+
+            setStockInputs(stockValues);
+        } catch (err) {
+            setProductError(err.message);
+        } finally {
+            setLoadingProducts(false);
+        }
+    };
+
+    // =====================================
+    // SELLER: UPDATE PRODUCT STOCK
+    // =====================================
+    const handleStockUpdate = async (productId) => {
+        try {
+            setProductError("");
+            setMessage("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const stockQuantity = Number(stockInputs[productId]);
+
+            if (
+                !Number.isInteger(stockQuantity) ||
+                stockQuantity < 0
+            ) {
+                throw new Error(
+                    "Please enter a valid stock quantity."
+                );
+            }
+
+            const response = await fetch(
+                `${API}/products/${productId}/stock`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ stockQuantity }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Stock update failed."
+                );
+            }
+
+            setMessage("Stock updated successfully!");
+
+            await getMyProducts();
+        } catch (err) {
+            setProductError(err.message);
+        }
+    };
+
+    // =====================================
+    // SELLER: ARCHIVE PRODUCT
+    // =====================================
+    const handleDeleteProduct = async (productId) => {
+        const confirmDelete = window.confirm(
+            "Are you sure you want to archive this product?"
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            setProductError("");
+            setMessage("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/products/${productId}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Archive failed."
+                );
+            }
+
+            setMessage("Product archived successfully!");
+
+            await getMyProducts();
+        } catch (err) {
+            setProductError(err.message);
+        }
+    };
+
+    // =====================================
+    // SELLER: LOAD CUSTOMER ORDERS
+    // =====================================
+    const getSellerOrders = async () => {
+        setLoadingSellerOrders(true);
+        setSellerOrderError("");
+
+        try {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/orders/seller-orders`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to load customer orders."
+                );
+            }
+
+            setSellerOrders(
+                Array.isArray(data.orders) ? data.orders : []
+            );
+        } catch (err) {
+            setSellerOrderError(err.message);
+        } finally {
+            setLoadingSellerOrders(false);
+        }
+    };
+
+    // =====================================
+    // SELLER: LOAD SALES ANALYTICS
+    // =====================================
+    const getSellerAnalytics = async () => {
+        setLoadingAnalytics(true);
+        setAnalyticsError("");
+
+        try {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/orders/seller-analytics`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to load sales analytics."
+                );
+            }
+
+            setSellerAnalytics({
+                summary: data.summary || {
+                    totalSales: 0,
+                    totalItemsSold: 0,
+                    totalOrders: 0,
+                },
+                monthly: Array.isArray(data.monthly)
+                    ? data.monthly
+                    : [],
+                yearly: Array.isArray(data.yearly)
+                    ? data.yearly
+                    : [],
+            });
+        } catch (err) {
+            setAnalyticsError(err.message);
+        } finally {
+            setLoadingAnalytics(false);
+        }
+    };
+
+    // =====================================
+    // SELLER: UPDATE ORDER ITEM STATUS
+    // =====================================
+    const handleSellerOrderStatus = async (
+        orderId,
+        itemId,
+        status
+    ) => {
+        const updateKey = `${orderId}-${itemId}`;
+
+        try {
+            setUpdatingItem(updateKey);
+            setSellerOrderError("");
+            setMessage("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/orders/${orderId}/items/${itemId}/status`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ status }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Order status update failed."
+                );
+            }
+
+            setMessage("Order status updated successfully!");
+
+            await Promise.all([
+                getSellerOrders(),
+                getSellerAnalytics(),
+            ]);
+        } catch (err) {
+            setSellerOrderError(err.message);
+        } finally {
+            setUpdatingItem("");
+        }
+    };
+
+    // =====================================
+    // LOAD DASHBOARD DATA
+    // =====================================
+    useEffect(() => {
+        if (!user) return;
+
+        if (isSeller) {
+            getMyProducts();
+            getSellerOrders();
+            getSellerAnalytics();
+        } else {
+            getMyOrders();
+        }
+
+        if (isDonor) {
+            getDonations();
         }
     }, [user]);
 
-    // Accept or reject NGO request
-
+    // =====================================
+    // DONOR: ACCEPT OR REJECT NGO REQUEST
+    // =====================================
     const handleRequest = async (
         donationId,
         requestId,
@@ -207,12 +535,10 @@ function DynamicDashboard({
                 `${API}/donations/${donationId}/requests/${requestId}`,
                 {
                     method: "PATCH",
-
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
                     },
-
                     body: JSON.stringify({ action }),
                 }
             );
@@ -231,27 +557,29 @@ function DynamicDashboard({
             );
 
             await getDonations();
-
         } catch (err) {
-            setError(err.message || "Failed to update request.");
-
+            setError(
+                err.message || "Failed to update request."
+            );
         } finally {
             setProcessing("");
         }
     };
 
-    // Create new item
-
+    // =====================================
+    // CREATE NEW ITEM
+    // =====================================
     const handleContinue = () => {
-        if (selectedType === "sell" && canCreateProducts) {
+        if (
+            selectedType === "sell" &&
+            canCreateProducts
+        ) {
             onAddProduct?.();
-
         } else if (
             selectedType === "discount" &&
             canCreateDiscounts
         ) {
             onAddDiscountProduct?.();
-
         } else if (
             selectedType === "donate" &&
             canCreateDonations
@@ -263,12 +591,12 @@ function DynamicDashboard({
         setShowCreateOptions(false);
     };
 
-    // Logout
-
+    // =====================================
+    // LOGOUT
+    // =====================================
     const handleLogout = () => {
         if (onLogout) {
             onLogout();
-
         } else {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
@@ -284,8 +612,9 @@ function DynamicDashboard({
         );
     }
 
-    // Donation calculations
-
+    // =====================================
+    // DONATION CALCULATIONS
+    // =====================================
     const totalDonations = donations.length;
 
     const activeDonations = donations.filter(
@@ -306,26 +635,28 @@ function DynamicDashboard({
         (donation) => donation.status === "Donated"
     );
 
-    // Order calculations
+    const formatMoney = (amount) =>
+        `৳${Number(amount || 0).toLocaleString("en-BD")}`;
 
-    const totalOrders = myOrders.length;
+    const statusSteps = [
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Delivered",
+    ];
 
     return (
         <div className="dashboard-container">
-
             <div className="dashboard-main">
 
-                {/* Dashboard Header */}
-
+                {/* DASHBOARD HEADER */}
                 <div className="dashboard-topbar">
-
                     <div>
                         <h1>My Dashboard</h1>
                         <p>Welcome back, {user.name}!</p>
                     </div>
 
                     <div className="dashboard-profile">
-
                         <div className="profile-avatar">
                             {user.name?.charAt(0).toUpperCase()}
                         </div>
@@ -352,231 +683,729 @@ function DynamicDashboard({
                             <LogOut size={17} />
                             Logout
                         </button>
-
                     </div>
-
                 </div>
 
-                {/* Welcome Section */}
-
+                {/* WELCOME SECTION */}
                 <div className="dashboard-welcome">
-
                     <div>
                         <h2>Welcome to ShareMart!</h2>
-
                         <p>
                             Your dashboard is based on the roles and
                             permissions assigned to your account.
                         </p>
                     </div>
-
                 </div>
 
-                {/* My Order History */}
-
-                <div className="dashboard-section">
-
-                    <div className="section-header">
-
-                        <div>
-                            <h2>My Order History</h2>
-
-                            <p>
-                                Track your purchases and order status.
-                            </p>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={getMyOrders}
-                            disabled={loadingOrders}
-                        >
-                            <RefreshCw size={16} />
-
-                            {loadingOrders
-                                ? "Loading..."
-                                : "Refresh"}
-                        </button>
-
-                    </div>
-
-                    <div className="dashboard-cards">
-
-                        <div className="dashboard-card">
-                            <div className="card-icon">
-                                <Package size={24} />
-                            </div>
-
+                {/* ================================= */}
+                {/* CUSTOMER: MY ORDER HISTORY */}
+                {/* ================================= */}
+                {!isSeller && (
+                    <div className="dashboard-section">
+                        <div className="section-header">
                             <div>
-                                <p>Total Orders</p>
-                                <h3>{totalOrders}</h3>
+                                <h2>My Order History</h2>
+                                <p>
+                                    Track your purchases and order status.
+                                </p>
                             </div>
+
+                            <button
+                                type="button"
+                                onClick={getMyOrders}
+                                disabled={loadingOrders}
+                            >
+                                <RefreshCw size={16} />
+                                {loadingOrders ? "Loading..." : "Refresh"}
+                            </button>
                         </div>
 
-                    </div>
-
-                    {orderError && (
-                        <div className="dashboard-api-error">
-                            {orderError}
-                        </div>
-                    )}
-
-                    {loadingOrders ? (
-
-                        <p>Loading your orders...</p>
-
-                    ) : myOrders.length === 0 ? (
-
-                        <div className="empty-dashboard">
-                            <Package size={40} />
-
-                            <h3>No orders yet</h3>
-
-                            <p>
-                                Your purchased products will appear here.
+                        {loadingOrders ? (
+                            <p>Loading your orders...</p>
+                        ) : orderError ? (
+                            <p className="error-message">
+                                {orderError}
                             </p>
+                        ) : myOrders.length === 0 ? (
+                            <div className="empty-state">
+                                <Package size={35} />
+                                <h3>No Orders Yet</h3>
+                                <p>
+                                    You haven't placed any orders yet.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="orders-list">
+                                {myOrders.map((order) => (
+                                    <div
+                                        className="order-card"
+                                        key={order._id}
+                                    >
+                                        <div className="order-card-header">
+                                            <div>
+                                                <h3>
+                                                    Order #{order.orderNumber}
+                                                </h3>
+                                                <p>
+                                                    {new Date(
+                                                        order.createdAt
+                                                    ).toLocaleDateString()}
+                                                </p>
+                                            </div>
+
+                                            <span className="order-status">
+                                                {order.overallStatus}
+                                            </span>
+                                        </div>
+
+                                        <div className="order-items">
+                                            {order.items?.map((item, index) => (
+                                                <div
+                                                    className="order-item"
+                                                    key={item._id || index}
+                                                >
+                                                    <div className="order-item-info">
+                                                        {item.productImage && (
+                                                            <img
+                                                                src={item.productImage}
+                                                                alt={item.productName}
+                                                            />
+                                                        )}
+
+                                                        <div>
+                                                            <h4>
+                                                                {item.productName}
+                                                            </h4>
+                                                            <p>
+                                                                Quantity: {item.quantity}
+                                                            </p>
+                                                            <p>
+                                                                {formatMoney(item.unitPrice)} × {item.quantity}
+                                                            </p>
+                                                            <p>
+                                                                Item Status: {item.status}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <strong>
+                                                        {formatMoney(item.subtotal)}
+                                                    </strong>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div className="order-card-footer">
+                                            <div>
+                                                <p>
+                                                    Payment: {order.paymentMethod}
+                                                </p>
+                                                <p>
+                                                    Payment Status: {order.paymentStatus}
+                                                </p>
+                                                <p>
+                                                    Delivery Charge: {formatMoney(order.deliveryCharge)}
+                                                </p>
+                                            </div>
+
+                                            <h3>
+                                                Total: {formatMoney(order.totalAmount)}
+                                            </h3>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* ================================= */}
+                {/* SELLER: MY PRODUCTS */}
+                {/* ================================= */}
+                {isSeller && (
+                    <div className="dashboard-section">
+                        <div className="section-header">
+                            <div>
+                                <h2>My Products</h2>
+                                <p>
+                                    Manage your products and available stock.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={getMyProducts}
+                                disabled={loadingProducts}
+                            >
+                                <RefreshCw size={16} />
+                                {loadingProducts ? "Loading..." : "Refresh"}
+                            </button>
                         </div>
 
-                    ) : (
+                        {message && (
+                            <div className="dashboard-api-message">
+                                {message}
+                            </div>
+                        )}
 
-                        <div className="donation-list">
+                        {productError && (
+                            <div className="dashboard-api-error">
+                                {productError}
+                            </div>
+                        )}
 
-                            {myOrders.map((order) => (
-
-                                <div
-                                    className="dashboard-card"
-                                    key={order._id}
-                                    style={{
-                                        display: "block",
-                                        width: "100%",
-                                        marginBottom: "16px",
-                                    }}
-                                >
-
-                                    <h3>
-                                        Order #{order.orderNumber}
-                                    </h3>
-
-                                    <p>
-                                        Date:{" "}
-                                        {new Date(
-                                            order.createdAt
-                                        ).toLocaleDateString()}
-                                    </p>
-
-                                    <p>
-                                        Payment Method:{" "}
-                                        {order.paymentMethod}
-                                    </p>
-
-                                    <p>
-                                        Payment Status:{" "}
-                                        <strong>
-                                            {order.paymentStatus}
-                                        </strong>
-                                    </p>
-
-                                    <p>
-                                        Order Status:{" "}
-                                        <strong>
-                                            {order.overallStatus}
-                                        </strong>
-                                    </p>
-
-                                    <hr />
-
-                                    <h4>Ordered Products</h4>
-
-                                    {order.items?.map((item) => (
-
+                        {loadingProducts ? (
+                            <p>Loading products...</p>
+                        ) : myProducts.length === 0 ? (
+                            <div className="empty-dashboard">
+                                <Package size={40} />
+                                <h3>No products added yet</h3>
+                                <p>
+                                    Your products will appear here.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="donation-list">
+                                {myProducts.map((product) => (
+                                    <div
+                                        className="dashboard-card"
+                                        key={product._id}
+                                        style={{
+                                            display: "block",
+                                            width: "100%",
+                                            marginBottom: "16px",
+                                        }}
+                                    >
                                         <div
-                                            key={item._id}
                                             style={{
                                                 display: "flex",
                                                 gap: "15px",
                                                 alignItems: "center",
-                                                padding: "12px 0",
-                                                borderBottom: "1px solid #eee",
                                                 flexWrap: "wrap",
                                             }}
                                         >
-
-                                            {item.productImage && (
+                                            {product.image && (
                                                 <img
-                                                    src={item.productImage}
-                                                    alt={item.productName}
+                                                    src={product.image}
+                                                    alt={product.name}
                                                     style={{
-                                                        width: "75px",
-                                                        height: "75px",
+                                                        width: "100px",
+                                                        height: "100px",
                                                         objectFit: "cover",
-                                                        borderRadius: "8px",
+                                                        borderRadius: "10px",
                                                     }}
                                                 />
                                             )}
 
                                             <div>
-                                                <h4>
-                                                    {item.productName}
-                                                </h4>
-
+                                                <h3>{product.name}</h3>
                                                 <p>
-                                                    Quantity: {item.quantity}
+                                                    Price: {formatMoney(product.price)}
                                                 </p>
-
                                                 <p>
-                                                    Unit Price: ৳
-                                                    {item.unitPrice}
+                                                    Category: {product.category}
                                                 </p>
-
                                                 <p>
-                                                    Subtotal: ৳
-                                                    {item.subtotal}
-                                                </p>
-
-                                                <p>
-                                                    Item Status:{" "}
+                                                    Approval:{" "}
                                                     <strong>
-                                                        {item.status}
+                                                        {product.status}
                                                     </strong>
                                                 </p>
-
+                                                <p>
+                                                    Available Stock:{" "}
+                                                    <strong>
+                                                        {product.stockQuantity ?? 0}
+                                                    </strong>
+                                                </p>
+                                                <p>
+                                                    {(product.stockQuantity ?? 0) > 0
+                                                        ? "In Stock"
+                                                        : "Stock Out"}
+                                                </p>
                                             </div>
-
                                         </div>
 
-                                    ))}
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                gap: "10px",
+                                                flexWrap: "wrap",
+                                                marginTop: "15px",
+                                            }}
+                                        >
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={
+                                                    stockInputs[product._id] ?? 0
+                                                }
+                                                onChange={(e) =>
+                                                    setStockInputs((prev) => ({
+                                                        ...prev,
+                                                        [product._id]: e.target.value,
+                                                    }))
+                                                }
+                                                style={{
+                                                    padding: "10px",
+                                                    width: "130px",
+                                                    border: "1px solid #ddd",
+                                                    borderRadius: "6px",
+                                                }}
+                                            />
 
-                                    <p>
-                                        Delivery Charge: ৳
-                                        {order.deliveryCharge}
-                                    </p>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleStockUpdate(product._id)
+                                                }
+                                            >
+                                                Update Stock
+                                            </button>
 
-                                    <h3 style={{ marginTop: "15px" }}>
-                                        Total: ৳{order.totalAmount}
-                                    </h3>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleDeleteProduct(product._id)
+                                                }
+                                                style={{
+                                                    background: "#dc2626",
+                                                    color: "white",
+                                                }}
+                                            >
+                                                Archive Product
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
 
-                                </div>
+                {/* ================================= */}
+                {/* SELLER: CUSTOMER ORDERS */}
+                {/* ================================= */}
+                {isSeller && (
+                    <div className="dashboard-section">
+                        <div className="section-header">
+                            <div>
+                                <h2>Customer Orders</h2>
+                                <p>
+                                    Manage orders placed for your products.
+                                </p>
+                            </div>
 
-                            ))}
-
+                            <button
+                                type="button"
+                                onClick={getSellerOrders}
+                                disabled={loadingSellerOrders}
+                            >
+                                <RefreshCw size={16} />
+                                {loadingSellerOrders ? "Loading..." : "Refresh"}
+                            </button>
                         </div>
 
-                    )}
+                        {sellerOrderError && (
+                            <div className="dashboard-api-error">
+                                {sellerOrderError}
+                            </div>
+                        )}
 
-                </div>
+                        {loadingSellerOrders ? (
+                            <p>Loading customer orders...</p>
+                        ) : sellerOrders.length === 0 ? (
+                            <div className="empty-dashboard">
+                                <ClipboardList size={40} />
+                                <h3>No Customer Orders Yet</h3>
+                                <p>
+                                    Your customer orders will appear here.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="orders-list">
+                                {sellerOrders.map((order) => (
+                                    <div
+                                        className="order-card"
+                                        key={order._id}
+                                    >
+                                        <div className="order-card-header">
+                                            <div>
+                                                <h3>
+                                                    Order #{order.orderNumber}
+                                                </h3>
+                                                <p>
+                                                    {new Date(
+                                                        order.createdAt
+                                                    ).toLocaleDateString()}
+                                                </p>
+                                            </div>
 
-                {/* Donor Dashboard Features */}
+                                            <span className="order-status">
+                                                {order.overallStatus}
+                                            </span>
+                                        </div>
 
+                                        <div className="order-card-footer">
+                                            <div>
+                                                <h4>Customer Information</h4>
+                                                <p>
+                                                    Name: {order.customer?.name || "N/A"}
+                                                </p>
+                                                <p>
+                                                    Email: {order.customer?.email || "N/A"}
+                                                </p>
+                                                <p>
+                                                    Phone: {order.customer?.phone || "N/A"}
+                                                </p>
+                                                <p>
+                                                    Address: {order.customer?.address || "N/A"}
+                                                </p>
+                                                <p>
+                                                    Payment: {order.paymentMethod}
+                                                </p>
+                                                <p>
+                                                    Payment Status: {order.paymentStatus}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="order-items">
+                                            {order.items?.map((item) => {
+                                                const updateKey = `${order._id}-${item._id}`;
+                                                const currentIndex = statusSteps.indexOf(item.status);
+
+                                                return (
+                                                    <div
+                                                        className="order-item"
+                                                        key={item._id}
+                                                    >
+                                                        <div className="order-item-info">
+                                                            {item.productImage && (
+                                                                <img
+                                                                    src={item.productImage}
+                                                                    alt={item.productName}
+                                                                />
+                                                            )}
+
+                                                            <div>
+                                                                <h4>
+                                                                    {item.productName}
+                                                                </h4>
+                                                                <p>
+                                                                    Quantity: {item.quantity}
+                                                                </p>
+                                                                <p>
+                                                                    Unit Price: {formatMoney(item.unitPrice)}
+                                                                </p>
+                                                                <p>
+                                                                    Subtotal: {formatMoney(item.subtotal)}
+                                                                </p>
+                                                                <p>
+                                                                    Status:{" "}
+                                                                    <strong>
+                                                                        {item.status}
+                                                                    </strong>
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <div
+                                                            style={{
+                                                                display: "flex",
+                                                                flexDirection: "column",
+                                                                gap: "8px",
+                                                                minWidth: "150px",
+                                                            }}
+                                                        >
+                                                            {item.status === "Cancelled" ||
+                                                                item.status === "Delivered" ? (
+                                                                <strong>
+                                                                    {item.status}
+                                                                </strong>
+                                                            ) : (
+                                                                <select
+                                                                    value={item.status}
+                                                                    disabled={
+                                                                        updatingItem === updateKey
+                                                                    }
+                                                                    onChange={(e) =>
+                                                                        handleSellerOrderStatus(
+                                                                            order._id,
+                                                                            item._id,
+                                                                            e.target.value
+                                                                        )
+                                                                    }
+                                                                    style={{
+                                                                        padding: "10px",
+                                                                        border: "1px solid #ddd",
+                                                                        borderRadius: "6px",
+                                                                    }}
+                                                                >
+                                                                    {statusSteps.map((status, index) => (
+                                                                        <option
+                                                                            key={status}
+                                                                            value={status}
+                                                                            disabled={
+                                                                                index === 0 ||
+                                                                                index < currentIndex ||
+                                                                                index > currentIndex + 1
+                                                                            }
+                                                                        >
+                                                                            {status}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            )}
+
+                                                            {updatingItem === updateKey && (
+                                                                <small>
+                                                                    Updating...
+                                                                </small>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* ================================= */}
+                {/* SELLER: SALES ANALYTICS */}
+                {/* ================================= */}
+                {isSeller && (
+                    <div className="dashboard-section">
+                        <div className="section-header">
+                            <div>
+                                <h2>Sales Analytics</h2>
+                                <p>
+                                    Monitor your sales performance and revenue.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={getSellerAnalytics}
+                                disabled={loadingAnalytics}
+                            >
+                                <RefreshCw size={16} />
+                                {loadingAnalytics ? "Loading..." : "Refresh"}
+                            </button>
+                        </div>
+
+                        {analyticsError && (
+                            <div className="dashboard-api-error">
+                                {analyticsError}
+                            </div>
+                        )}
+
+                        {loadingAnalytics ? (
+                            <p>Loading sales analytics...</p>
+                        ) : (
+                            <>
+                                <div className="dashboard-cards">
+                                    <div className="dashboard-card">
+                                        <div className="card-icon">
+                                            <TrendingUp size={24} />
+                                        </div>
+
+                                        <div>
+                                            <p>Total Sales Revenue</p>
+                                            <h3>
+                                                {formatMoney(
+                                                    sellerAnalytics.summary.totalSales
+                                                )}
+                                            </h3>
+                                        </div>
+                                    </div>
+
+                                    <div className="dashboard-card">
+                                        <div className="card-icon">
+                                            <ClipboardList size={24} />
+                                        </div>
+
+                                        <div>
+                                            <p>Total Orders</p>
+                                            <h3>
+                                                {sellerAnalytics.summary.totalOrders || 0}
+                                            </h3>
+                                        </div>
+                                    </div>
+
+                                    <div className="dashboard-card">
+                                        <div className="card-icon">
+                                            <Package size={24} />
+                                        </div>
+
+                                        <div>
+                                            <p>Items Sold</p>
+                                            <h3>
+                                                {sellerAnalytics.summary.totalItemsSold || 0}
+                                            </h3>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* MONTHLY SALES */}
+                                <div
+                                    className="dashboard-card"
+                                    style={{
+                                        display: "block",
+                                        width: "100%",
+                                        marginTop: "20px",
+                                    }}
+                                >
+                                    <h3>Monthly Sales Report</h3>
+
+                                    {sellerAnalytics.monthly.length === 0 ? (
+                                        <p>
+                                            No monthly sales data available.
+                                        </p>
+                                    ) : (
+                                        <div
+                                            style={{
+                                                overflowX: "auto",
+                                                marginTop: "15px",
+                                            }}
+                                        >
+                                            <table
+                                                style={{
+                                                    width: "100%",
+                                                    borderCollapse: "collapse",
+                                                }}
+                                            >
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Month
+                                                        </th>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Revenue
+                                                        </th>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Orders
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    {sellerAnalytics.monthly.map(
+                                                        (record, index) => (
+                                                            <tr
+                                                                key={`${record.year}-${record.month}-${index}`}
+                                                            >
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {new Date(
+                                                                        record.year,
+                                                                        Number(record.month) - 1
+                                                                    ).toLocaleString(
+                                                                        "en-US",
+                                                                        {
+                                                                            month: "long",
+                                                                            year: "numeric",
+                                                                        }
+                                                                    )}
+                                                                </td>
+
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {formatMoney(record.revenue)}
+                                                                </td>
+
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {record.totalOrders || 0}
+                                                                </td>
+                                                            </tr>
+                                                        )
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* YEARLY SALES */}
+                                <div
+                                    className="dashboard-card"
+                                    style={{
+                                        display: "block",
+                                        width: "100%",
+                                        marginTop: "20px",
+                                    }}
+                                >
+                                    <h3>Yearly Sales Report</h3>
+
+                                    {sellerAnalytics.yearly.length === 0 ? (
+                                        <p>
+                                            No yearly sales data available.
+                                        </p>
+                                    ) : (
+                                        <div
+                                            style={{
+                                                overflowX: "auto",
+                                                marginTop: "15px",
+                                            }}
+                                        >
+                                            <table
+                                                style={{
+                                                    width: "100%",
+                                                    borderCollapse: "collapse",
+                                                }}
+                                            >
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Year
+                                                        </th>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Revenue
+                                                        </th>
+                                                        <th style={{ padding: "12px", textAlign: "left" }}>
+                                                            Orders
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    {sellerAnalytics.yearly.map(
+                                                        (record) => (
+                                                            <tr key={record.year}>
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {record.year}
+                                                                </td>
+
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {formatMoney(record.revenue)}
+                                                                </td>
+
+                                                                <td style={{ padding: "12px" }}>
+                                                                    {record.totalOrders || 0}
+                                                                </td>
+                                                            </tr>
+                                                        )
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+
+                {/* ================================= */}
+                {/* DONOR DASHBOARD FEATURES */}
+                {/* ================================= */}
                 {isDonor && (
                     <>
-
                         <div className="dashboard-section">
-
                             <div className="section-header">
-
                                 <div>
                                     <h2>My Donation Overview</h2>
-
                                     <p>
                                         Track your contributions and donation requests.
                                     </p>
@@ -588,21 +1417,17 @@ function DynamicDashboard({
                                     disabled={loadingDonations}
                                 >
                                     <RefreshCw size={16} />
-
                                     {loadingDonations
                                         ? "Loading..."
                                         : "Refresh"}
                                 </button>
-
                             </div>
 
                             <div className="dashboard-cards">
-
                                 <div className="dashboard-card">
                                     <div className="card-icon">
                                         <Heart size={24} />
                                     </div>
-
                                     <div>
                                         <p>Total Donations</p>
                                         <h3>{totalDonations}</h3>
@@ -613,7 +1438,6 @@ function DynamicDashboard({
                                     <div className="card-icon">
                                         <Clock size={24} />
                                     </div>
-
                                     <div>
                                         <p>Active Donations</p>
                                         <h3>{activeDonations}</h3>
@@ -624,7 +1448,6 @@ function DynamicDashboard({
                                     <div className="card-icon">
                                         <Package size={24} />
                                     </div>
-
                                     <div>
                                         <p>Completed Donations</p>
                                         <h3>{completedDonations}</h3>
@@ -635,15 +1458,12 @@ function DynamicDashboard({
                                     <div className="card-icon">
                                         <ClipboardList size={24} />
                                     </div>
-
                                     <div>
                                         <p>Total Requests</p>
                                         <h3>{totalRequests}</h3>
                                     </div>
                                 </div>
-
                             </div>
-
                         </div>
 
                         {message && (
@@ -658,12 +1478,9 @@ function DynamicDashboard({
                             </div>
                         )}
 
-                        {/* My Donations */}
-
+                        {/* MY DONATIONS */}
                         <div className="dashboard-section">
-
                             <div className="section-header">
-
                                 <h2>My Donations</h2>
 
                                 {canCreateDonations && (
@@ -675,27 +1492,21 @@ function DynamicDashboard({
                                         Add Donation
                                     </button>
                                 )}
-
                             </div>
 
                             {loadingDonations ? (
-
                                 <p>Loading donations...</p>
-
                             ) : donations.length === 0 ? (
-
                                 <div className="empty-dashboard">
                                     <Heart size={40} />
                                     <h3>No donations yet</h3>
-                                    <p>Your donations will appear here.</p>
+                                    <p>
+                                        Your donations will appear here.
+                                    </p>
                                 </div>
-
                             ) : (
-
                                 <div className="donation-list">
-
                                     {donations.map((donation) => (
-
                                         <div
                                             className="dashboard-card"
                                             key={donation._id}
@@ -705,22 +1516,11 @@ function DynamicDashboard({
                                                 width: "100%",
                                             }}
                                         >
-
                                             <h3>{donation.title}</h3>
-
                                             <p>{donation.description}</p>
-
-                                            <p>
-                                                Category: {donation.category}
-                                            </p>
-
-                                            <p>
-                                                Quantity: {donation.quantity}
-                                            </p>
-
-                                            <p>
-                                                Location: {donation.location}
-                                            </p>
+                                            <p>Category: {donation.category}</p>
+                                            <p>Quantity: {donation.quantity}</p>
+                                            <p>Location: {donation.location}</p>
 
                                             <p>
                                                 Approval Status:{" "}
@@ -735,7 +1535,9 @@ function DynamicDashboard({
 
                                             <p>
                                                 Donation Status:{" "}
-                                                <strong>{donation.status}</strong>
+                                                <strong>
+                                                    {donation.status}
+                                                </strong>
                                             </p>
 
                                             {donation.expiryDate && (
@@ -747,10 +1549,8 @@ function DynamicDashboard({
                                                 </p>
                                             )}
 
-                                            {/* NGO Requests */}
-
+                                            {/* NGO REQUESTS */}
                                             <div>
-
                                                 <h4>
                                                     NGO Requests (
                                                     {donation.requests?.length || 0}
@@ -758,133 +1558,107 @@ function DynamicDashboard({
                                                 </h4>
 
                                                 {!donation.requests?.length ? (
-
                                                     <p>No NGO requests yet.</p>
-
                                                 ) : (
+                                                    donation.requests.map(
+                                                        (request) => (
+                                                            <div
+                                                                key={request._id}
+                                                                style={{
+                                                                    padding: "12px",
+                                                                    marginTop: "10px",
+                                                                    border: "1px solid #ddd",
+                                                                    borderRadius: "8px",
+                                                                }}
+                                                            >
+                                                                <p>
+                                                                    NGO:{" "}
+                                                                    {typeof request.ngo === "object"
+                                                                        ? request.ngo?.name ||
+                                                                        request.ngo?.email ||
+                                                                        "NGO"
+                                                                        : `NGO ID: ${request.ngo}`}
+                                                                </p>
 
-                                                    donation.requests.map((request) => (
+                                                                <p>
+                                                                    Request status:{" "}
+                                                                    <strong>
+                                                                        {request.status}
+                                                                    </strong>
+                                                                </p>
 
-                                                        <div
-                                                            key={request._id}
-                                                            style={{
-                                                                padding: "12px",
-                                                                marginTop: "10px",
-                                                                border: "1px solid #ddd",
-                                                                borderRadius: "8px",
-                                                            }}
-                                                        >
-
-                                                            <p>
-                                                                NGO:{" "}
-                                                                {typeof request.ngo === "object"
-                                                                    ? request.ngo?.name ||
-                                                                    request.ngo?.email ||
-                                                                    "NGO"
-                                                                    : `NGO ID: ${request.ngo}`}
-                                                            </p>
-
-                                                            <p>
-                                                                Request status:{" "}
-                                                                <strong>
-                                                                    {request.status}
-                                                                </strong>
-                                                            </p>
-
-                                                            {request.status === "Pending" &&
-                                                                donation.status === "Available" && (
-
-                                                                    <div
-                                                                        style={{
-                                                                            display: "flex",
-                                                                            gap: "10px",
-                                                                            marginTop: "10px",
-                                                                            flexWrap: "wrap",
-                                                                        }}
-                                                                    >
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                handleRequest(
-                                                                                    donation._id,
-                                                                                    request._id,
-                                                                                    "Accepted"
-                                                                                )
-                                                                            }
-                                                                            disabled={
-                                                                                processing === request._id
-                                                                            }
+                                                                {request.status === "Pending" &&
+                                                                    donation.status === "Available" && (
+                                                                        <div
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                gap: "10px",
+                                                                                marginTop: "10px",
+                                                                                flexWrap: "wrap",
+                                                                            }}
                                                                         >
-                                                                            <CheckCircle size={16} />
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() =>
+                                                                                    handleRequest(
+                                                                                        donation._id,
+                                                                                        request._id,
+                                                                                        "Accepted"
+                                                                                    )
+                                                                                }
+                                                                                disabled={
+                                                                                    processing === request._id
+                                                                                }
+                                                                            >
+                                                                                <CheckCircle size={16} />
+                                                                                {processing === request._id
+                                                                                    ? "Processing..."
+                                                                                    : "Accept"}
+                                                                            </button>
 
-                                                                            {processing === request._id
-                                                                                ? "Processing..."
-                                                                                : "Accept"}
-                                                                        </button>
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                handleRequest(
-                                                                                    donation._id,
-                                                                                    request._id,
-                                                                                    "Rejected"
-                                                                                )
-                                                                            }
-                                                                            disabled={
-                                                                                processing === request._id
-                                                                            }
-                                                                        >
-                                                                            <XCircle size={16} />
-
-                                                                            {processing === request._id
-                                                                                ? "Processing..."
-                                                                                : "Reject"}
-                                                                        </button>
-
-                                                                    </div>
-
-                                                                )}
-
-                                                        </div>
-
-                                                    ))
-
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() =>
+                                                                                    handleRequest(
+                                                                                        donation._id,
+                                                                                        request._id,
+                                                                                        "Rejected"
+                                                                                    )
+                                                                                }
+                                                                                disabled={
+                                                                                    processing === request._id
+                                                                                }
+                                                                            >
+                                                                                <XCircle size={16} />
+                                                                                {processing === request._id
+                                                                                    ? "Processing..."
+                                                                                    : "Reject"}
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+                                                            </div>
+                                                        )
+                                                    )
                                                 )}
-
                                             </div>
-
                                         </div>
-
                                     ))}
-
                                 </div>
-
                             )}
-
                         </div>
 
-                        {/* Donation History */}
-
+                        {/* DONATION HISTORY */}
                         <div className="dashboard-section">
-
                             <div className="section-header">
                                 <h2>Donation History</h2>
                             </div>
 
                             {loadingDonations ? (
-
                                 <p>Loading history...</p>
-
                             ) : donationHistory.length === 0 ? (
-
                                 <p>No completed donations yet.</p>
-
                             ) : (
-
                                 donationHistory.map((donation) => (
-
                                     <div
                                         className="dashboard-card"
                                         key={donation._id}
@@ -893,57 +1667,42 @@ function DynamicDashboard({
                                         <p>Status: {donation.status}</p>
                                         <p>Location: {donation.location}</p>
                                     </div>
-
                                 ))
-
                             )}
-
                         </div>
-
                     </>
                 )}
 
-                {/* Create Product / Discount / Donation */}
-
+                {/* ================================= */}
+                {/* CREATE PRODUCT / DISCOUNT / DONATION */}
+                {/* ================================= */}
                 {canCreateItems && (
-
                     <div className="dashboard-section">
-
                         <div className="section-header">
-
                             <div>
                                 <h2>Create Something New</h2>
-
                                 <p>
                                     Choose what you want to sell, discount or donate.
                                 </p>
                             </div>
-
                         </div>
 
                         {!showCreateOptions ? (
-
                             <div className="overview-grid">
-
                                 <button
                                     type="button"
                                     onClick={() => setShowCreateOptions(true)}
                                 >
                                     <Plus size={25} />
-
                                     <strong>Add New Item</strong>
-
-                                    <span>Choose your product type</span>
+                                    <span>
+                                        Choose your product type
+                                    </span>
                                 </button>
-
                             </div>
-
                         ) : (
-
                             <div className="overview-grid">
-
                                 <div className="create-item-selector">
-
                                     <label htmlFor="productType">
                                         What would you like to do?
                                     </label>
@@ -955,7 +1714,6 @@ function DynamicDashboard({
                                             setSelectedType(e.target.value)
                                         }
                                     >
-
                                         <option value="">
                                             Select an option
                                         </option>
@@ -977,7 +1735,6 @@ function DynamicDashboard({
                                                 Donate a Product
                                             </option>
                                         )}
-
                                     </select>
 
                                     <button
@@ -997,119 +1754,94 @@ function DynamicDashboard({
                                     >
                                         Cancel
                                     </button>
-
                                 </div>
-
                             </div>
-
                         )}
-
                     </div>
-
                 )}
 
-                {/* Marketplace */}
-
+                {/* ================================= */}
+                {/* MARKETPLACE */}
+                {/* ================================= */}
                 {canViewProducts && (
-
                     <div className="dashboard-section">
-
                         <div className="section-header">
-
                             <div>
                                 <h2>Marketplace</h2>
-                                <p>Browse products available on ShareMart.</p>
+                                <p>
+                                    Browse products available on ShareMart.
+                                </p>
                             </div>
-
                         </div>
 
                         <div className="overview-grid">
-
                             <button
                                 type="button"
                                 onClick={onViewProducts}
                             >
                                 <Package size={25} />
-
                                 <strong>View Products</strong>
-
-                                <span>Browse marketplace products</span>
-
+                                <span>
+                                    Browse marketplace products
+                                </span>
                             </button>
-
                         </div>
-
                     </div>
-
                 )}
 
-                {/* Donations for User and NGO */}
-
+                {/* ================================= */}
+                {/* DONATIONS FOR USER AND NGO */}
+                {/* ================================= */}
                 {canViewDonations && !isDonor && (
-
                     <div className="dashboard-section">
-
                         <div className="section-header">
-
                             <div>
                                 <h2>Donations</h2>
-                                <p>Browse available donations.</p>
+                                <p>
+                                    Browse available donations.
+                                </p>
                             </div>
-
                         </div>
 
                         <div className="overview-grid">
-
                             <button
                                 type="button"
                                 onClick={onViewDonations}
                             >
                                 <Heart size={25} />
-
                                 <strong>View Donations</strong>
-
-                                <span>Browse available donations</span>
-
+                                <span>
+                                    Browse available donations
+                                </span>
                             </button>
-
                         </div>
-
                     </div>
-
                 )}
 
-                {/* NGO Requests */}
-
+                {/* ================================= */}
+                {/* NGO REQUESTS */}
+                {/* ================================= */}
                 {isNGO && (
-
                     <div className="dashboard-section">
-
                         <div className="section-header">
-
                             <div>
                                 <h2>NGO Donation Requests</h2>
-
                                 <p>
                                     View your requests and check their current status.
                                 </p>
                             </div>
-
                         </div>
 
                         <div className="overview-grid">
-
                             <button
                                 type="button"
                                 onClick={onViewMyRequests}
                             >
                                 <ClipboardList size={25} />
-
                                 <strong>My Requests</strong>
-
                                 <span>
                                     Track Pending, Accepted and Rejected requests
                                 </span>
-
                             </button>
 
                             <button
@@ -1117,46 +1849,16 @@ function DynamicDashboard({
                                 onClick={onViewDonations}
                             >
                                 <Heart size={25} />
-
                                 <strong>Find Donations</strong>
-
                                 <span>
                                     Browse available donations to request
                                 </span>
-
                             </button>
-
                         </div>
-
                     </div>
-
                 )}
 
-                {/* Empty Dashboard */}
-
-                {!canViewProducts &&
-                    !canViewDonations &&
-                    !isNGO &&
-                    !canCreateItems &&
-                    !isDonor && (
-
-                        <div className="empty-dashboard">
-
-                            <LayoutDashboard size={40} />
-
-                            <h3>No dashboard features available</h3>
-
-                            <p>
-                                Your account does not have any dashboard
-                                feature permissions yet.
-                            </p>
-
-                        </div>
-
-                    )}
-
             </div>
-
         </div>
     );
 }

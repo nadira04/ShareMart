@@ -1,9 +1,14 @@
+
 const express = require("express");
 
 const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
 const roleMiddleware = require("../middleware/roleMiddleware");
+
+const {
+  getSellerOrders,
+} = require("../controllers/sellerController");
 
 router.get(
   "/dashboard",
@@ -15,6 +20,14 @@ router.get(
       user: req.user,
     });
   }
+);
+
+// Get seller's own orders
+router.get(
+  "/my-orders",
+  authMiddleware,
+  roleMiddleware("seller"),
+  getSellerOrders
 );
 
 module.exports = router;
