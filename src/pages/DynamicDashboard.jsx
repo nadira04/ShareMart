@@ -58,7 +58,10 @@ function DynamicDashboard({
         new Date().getFullYear()
     );
 
+    const [myDiscountProducts, setMyDiscountProducts] = useState([]);
 
+    const [showSecondHandProducts, setShowSecondHandProducts] = useState(false);
+    const [showDiscountProducts, setShowDiscountProducts] = useState(false);
     const [showVerifyPopup, setShowVerifyPopup] = useState(false);
     const [selectedVerifyOrder, setSelectedVerifyOrder] = useState(null);
 
@@ -202,39 +205,51 @@ function DynamicDashboard({
                 throw new Error("Please login again.");
             }
 
-            const response = await fetch(
-                `${API}/products/my-products`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
+            const headers = {
+                Authorization: `Bearer ${token}`,
+            };
 
-            const data = await response.json();
+            const [normalResponse, discountResponse] = await Promise.all([
+                fetch(`${API}/products/my-products`, { headers }),
+                fetch(`${API}/products/my-discounts`, { headers }),
+            ]);
 
-            if (!response.ok) {
+            const normalData = await normalResponse.json();
+            const discountData = await discountResponse.json();
+
+            if (!normalResponse.ok) {
                 throw new Error(
-                    data.message || "Failed to load products."
+                    normalData.message || "Failed to load second-hand products."
                 );
             }
 
-            const products = Array.isArray(data.products)
-                ? data.products
+            if (!discountResponse.ok) {
+                throw new Error(
+                    discountData.message || "Failed to load discount products."
+                );
+            }
+
+            const normalProducts = Array.isArray(normalData.products)
+                ? normalData.products
                 : [];
 
-            setMyProducts(products);
+            const discountProducts = Array.isArray(discountData.products)
+                ? discountData.products
+                : [];
+
+            setMyProducts(normalProducts);
+            setMyDiscountProducts(discountProducts);
 
             const stockValues = {};
 
-            products.forEach((product) => {
-                stockValues[product._id] =
-                    product.stockQuantity ?? 0;
+            [...normalProducts, ...discountProducts].forEach((product) => {
+                stockValues[product._id] = product.stockQuantity ?? 0;
             });
 
             setStockInputs(stockValues);
+
         } catch (err) {
-            setProductError(err.message);
+            setProductError(err.message || "Failed to load products.");
         } finally {
             setLoadingProducts(false);
         }
@@ -968,75 +983,77 @@ function DynamicDashboard({
                         )}
                     </div>
                 )}
+
+                {/* ================================= */}
+                {/* SELLER: MY PRODUCTS */}
+                {/* ================================= */}
                 {isSeller && (
                     <div className="dashboard-section">
+
                         <div className="section-header">
                             <div>
                                 <h2>My Products</h2>
                                 <p>
-                                    Manage your products and available stock.
+                                    Manage your second-hand and discount products.
                                 </p>
                             </div>
 
                             <button
                                 type="button"
-                                onClick={() => {
-                                    const nextState = !showMyProducts;
-                                    setShowMyProducts(nextState);
-
-                                    if (nextState) {
-                                        getMyProducts();
-                                    }
-                                }}
+                                onClick={getMyProducts}
+                                disabled={loadingProducts}
                             >
-                                {showMyProducts ? (
-                                    <>
-                                        <ChevronUp size={17} />
-                                        Hide Products
-                                    </>
-                                ) : (
-                                    <>
-                                        <ChevronDown size={17} />
-                                        View Products ({myProducts.length})
-                                    </>
-                                )}
+                                <RefreshCw size={16} />
+                                {loadingProducts ? "Loading..." : "Refresh"}
                             </button>
                         </div>
 
-                        {showMyProducts && (
-                            <>
-                                <div style={{ marginBottom: "15px" }}>
-                                    <button
-                                        type="button"
-                                        onClick={getMyProducts}
-                                        disabled={loadingProducts}
-                                    >
-                                        <RefreshCw size={16} />
-                                        {loadingProducts ? "Loading..." : "Refresh"}
-                                    </button>
-                                </div>
+                        {message && (
+                            <div className="dashboard-api-message">
+                                {message}
+                            </div>
+                        )}
 
-                                {message && (
-                                    <div className="dashboard-api-message">
-                                        {message}
-                                    </div>
-                                )}
+                        {productError && (
+                            <div className="dashboard-api-error">
+                                {productError}
+                            </div>
+                        )}
 
-                                {productError && (
-                                    <div className="dashboard-api-error">
-                                        {productError}
-                                    </div>
-                                )}
+                        {/* SECOND-HAND PRODUCTS */}
+                        <div style={{ marginTop: "20px" }}>
 
-                                {loadingProducts ? (
+                            <div className="section-header">
+                                <h3>Second-Hand Products ({myProducts.length})</h3>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowSecondHandProducts(!showSecondHandProducts)
+                                    }
+                                >
+                                    {showSecondHandProducts ? (
+                                        <>
+                                            <ChevronUp size={17} />
+                                            Hide
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ChevronDown size={17} />
+                                            View Products
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            {showSecondHandProducts && (
+                                loadingProducts ? (
                                     <p>Loading products...</p>
                                 ) : myProducts.length === 0 ? (
                                     <div className="empty-dashboard">
-                                        <Package size={40} />
-                                        <h3>No products added yet</h3>
-                                        <p>
-                                            Your products will appear here.
-                                        </p>
+                                        <Package size={35} />
+                                        <h3>No Second-Hand Products</h3>
+                                        <p>Your second-hand products will appear here.</p>
                                     </div>
                                 ) : (
                                     <div className="donation-list">
@@ -1073,20 +1090,14 @@ function DynamicDashboard({
 
                                                     <div>
                                                         <h3>{product.name}</h3>
-                                                        <p>
-                                                            Price: {formatMoney(product.price)}
-                                                        </p>
-                                                        <p>
-                                                            Category: {product.category}
-                                                        </p>
+                                                        <p>Price: {formatMoney(product.price)}</p>
+                                                        <p>Category: {product.category}</p>
                                                         <p>
                                                             Approval: <strong>{product.status}</strong>
                                                         </p>
                                                         <p>
                                                             Available Stock:{" "}
-                                                            <strong>
-                                                                {product.stockQuantity ?? 0}
-                                                            </strong>
+                                                            <strong>{product.stockQuantity ?? 0}</strong>
                                                         </p>
                                                         <p>
                                                             {(product.stockQuantity ?? 0) > 0
@@ -1107,9 +1118,7 @@ function DynamicDashboard({
                                                     <input
                                                         type="number"
                                                         min="0"
-                                                        value={
-                                                            stockInputs[product._id] ?? 0
-                                                        }
+                                                        value={stockInputs[product._id] ?? 0}
                                                         onChange={(e) =>
                                                             setStockInputs((prev) => ({
                                                                 ...prev,
@@ -1149,9 +1158,166 @@ function DynamicDashboard({
                                             </div>
                                         ))}
                                     </div>
-                                )}
-                            </>
-                        )}
+                                )
+                            )}
+                        </div>
+
+                        {/* DISCOUNT PRODUCTS */}
+                        <div style={{ marginTop: "25px" }}>
+
+                            <div className="section-header">
+                                <h3>Discount Products ({myDiscountProducts.length})</h3>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowDiscountProducts(!showDiscountProducts)
+                                    }
+                                >
+                                    {showDiscountProducts ? (
+                                        <>
+                                            <ChevronUp size={17} />
+                                            Hide
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ChevronDown size={17} />
+                                            View Products
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            {showDiscountProducts && (
+                                loadingProducts ? (
+                                    <p>Loading discount products...</p>
+                                ) : myDiscountProducts.length === 0 ? (
+                                    <div className="empty-dashboard">
+                                        <Package size={35} />
+                                        <h3>No Discount Products</h3>
+                                        <p>Your discount products will appear here.</p>
+                                    </div>
+                                ) : (
+                                    <div className="donation-list">
+                                        {myDiscountProducts.map((product) => (
+                                            <div
+                                                className="dashboard-card"
+                                                key={product._id}
+                                                style={{
+                                                    display: "block",
+                                                    width: "100%",
+                                                    marginBottom: "16px",
+                                                }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        gap: "15px",
+                                                        alignItems: "center",
+                                                        flexWrap: "wrap",
+                                                    }}
+                                                >
+                                                    {product.image && (
+                                                        <img
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                            style={{
+                                                                width: "100px",
+                                                                height: "100px",
+                                                                objectFit: "cover",
+                                                                borderRadius: "10px",
+                                                            }}
+                                                        />
+                                                    )}
+
+                                                    <div>
+                                                        <h3>{product.name}</h3>
+                                                        <p>
+                                                            Original Price:{" "}
+                                                            {formatMoney(product.price)}
+                                                        </p>
+                                                        <p>
+                                                            Discount:{" "}
+                                                            {product.discountPercentage}%
+                                                        </p>
+                                                        <p>
+                                                            Discount Price:{" "}
+                                                            <strong>
+                                                                {formatMoney(product.discountPrice)}
+                                                            </strong>
+                                                        </p>
+                                                        <p>Category: {product.category}</p>
+                                                        <p>
+                                                            Approval: <strong>{product.status}</strong>
+                                                        </p>
+                                                        <p>
+                                                            Available Stock:{" "}
+                                                            <strong>{product.stockQuantity ?? 0}</strong>
+                                                        </p>
+                                                        <p>
+                                                            Expiry Date:{" "}
+                                                            {product.expiryDate
+                                                                ? new Date(product.expiryDate).toLocaleDateString()
+                                                                : "N/A"}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        gap: "10px",
+                                                        flexWrap: "wrap",
+                                                        marginTop: "15px",
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        value={stockInputs[product._id] ?? 0}
+                                                        onChange={(e) =>
+                                                            setStockInputs((prev) => ({
+                                                                ...prev,
+                                                                [product._id]: e.target.value,
+                                                            }))
+                                                        }
+                                                        style={{
+                                                            padding: "10px",
+                                                            width: "130px",
+                                                            border: "1px solid #ddd",
+                                                            borderRadius: "6px",
+                                                        }}
+                                                    />
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleStockUpdate(product._id)
+                                                        }
+                                                    >
+                                                        Update Stock
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleDeleteProduct(product._id)
+                                                        }
+                                                        style={{
+                                                            background: "#dc2626",
+                                                            color: "white",
+                                                        }}
+                                                    >
+                                                        Archive Product
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )
+                            )}
+                        </div>
+
                     </div>
                 )}
 
@@ -1384,19 +1550,17 @@ function DynamicDashboard({
                                                             <div className="seller-product-right">
                                                                 <div className="seller-product-details">
                                                                     <h4>{item.productName}</h4>
+
                                                                     <p>Quantity: {item.quantity}</p>
+
                                                                     <p>
-                                                                        Unit Price:{" "}
-                                                                        {formatMoney(product.unitPrice || 0)}
+                                                                        Unit Price: {formatMoney(item.unitPrice || 0)}
                                                                     </p>
 
                                                                     <p>
-                                                                        Subtotal:{" "}
-                                                                        {formatMoney(product.subtotal || 0)}
+                                                                        Subtotal: {formatMoney(item.subtotal || 0)}
                                                                     </p>
-                                                                    <p>
-                                                                        Subtotal: {formatMoney(item.subtotal)}
-                                                                    </p>
+
                                                                     <p>
                                                                         Current Status:
                                                                         <strong> {item.status}</strong>
@@ -2195,9 +2359,7 @@ function DynamicDashboard({
                                                                                                 fontWeight: "600",
                                                                                             }}
                                                                                         >
-                                                                                            {isExpanded ? "Hide Details" : "View Details"}
 
-                                                                                            {isExpanded ? "▲" : "▼"}
                                                                                         </span>
                                                                                     </div>
 
