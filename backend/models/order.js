@@ -55,7 +55,6 @@ const orderItemSchema = new mongoose.Schema(
             default: "Pending",
         },
 
-        // Prevent duplicate stock restoration
         stockRestored: {
             type: Boolean,
             default: false,
@@ -70,6 +69,17 @@ const orderSchema = new mongoose.Schema(
             type: String,
             unique: true,
             required: true,
+        },
+
+        // REGULAR, DISCOUNT or SECOND_HAND
+        orderType: {
+            type: String,
+            enum: [
+                "REGULAR",
+                "DISCOUNT",
+                "SECOND_HAND",
+            ],
+            default: "REGULAR",
         },
 
         customer: {
@@ -140,6 +150,7 @@ const orderSchema = new mongoose.Schema(
                 "SSLCOMMERZ",
                 "BKASH",
                 "NAGAD",
+                "DIRECT",
             ],
             required: true,
         },

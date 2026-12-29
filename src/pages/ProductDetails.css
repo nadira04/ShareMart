@@ -36,7 +36,7 @@
     box-shadow: 0 5px 25px rgba(0, 0, 0, 0.07);
 }
 
-/* Product Image - Left Side */
+/* Product Image */
 
 .details-image-section {
     width: 100%;
@@ -64,7 +64,7 @@
     font-size: 16px;
 }
 
-/* Product Information - Right Side */
+/* Product Information */
 
 .details-info-section {
     width: 100%;
@@ -124,7 +124,7 @@
     overflow-wrap: anywhere;
 }
 
-/* Contact Buttons */
+/* Seller Contact Buttons */
 
 .seller-contact-buttons {
     display: flex;
@@ -136,7 +136,9 @@
 }
 
 .call-seller-btn,
-.email-seller-btn {
+.email-seller-btn,
+.whatsapp-seller-btn,
+.order-now-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -151,6 +153,29 @@
     transition: 0.2s ease;
 }
 
+/* Order Now */
+
+.order-now-btn {
+    background: #2f7d3c;
+    color: #ffffff;
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 15px;
+}
+
+.order-now-btn:hover {
+    background: #24632f;
+    transform: translateY(-2px);
+}
+
+.order-now-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Call */
+
 .call-seller-btn {
     background: #2f7d3c;
     color: white;
@@ -160,6 +185,8 @@
     background: #24632f;
     transform: translateY(-2px);
 }
+
+/* Email */
 
 .email-seller-btn {
     background: #edf5ee;
@@ -172,11 +199,175 @@
     transform: translateY(-2px);
 }
 
+/* WhatsApp */
+
+.whatsapp-seller-btn {
+    background: #e9f8ee;
+    color: #168b45;
+    border: 1px solid #25a75a;
+}
+
+.whatsapp-seller-btn:hover {
+    background: #d7f2e1;
+    transform: translateY(-2px);
+}
+
 .call-seller-btn:disabled,
-.email-seller-btn:disabled {
+.email-seller-btn:disabled,
+.whatsapp-seller-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
     transform: none;
+}
+
+/* Order Modal Overlay */
+
+.order-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9999;
+    overflow-y: auto;
+}
+
+/* Order Modal */
+
+.order-modal {
+    width: 100%;
+    max-width: 480px;
+    background: #ffffff;
+    padding: 28px;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    position: relative;
+    margin: auto;
+    animation: modalAppear 0.2s ease;
+}
+
+@keyframes modalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.order-modal h2 {
+    color: #263529;
+    font-size: 23px;
+    margin: 0 0 8px;
+}
+
+.order-modal-description {
+    color: #777;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.order-modal label {
+    display: block;
+    color: #333;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.order-modal input,
+.order-modal textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 13px;
+    border: 1px solid #dce3dc;
+    border-radius: 7px;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 15px;
+    transition: border-color 0.2s ease;
+}
+
+.order-modal input:focus,
+.order-modal textarea:focus {
+    border-color: #2f7d3c;
+    box-shadow: 0 0 0 2px rgba(47, 125, 60, 0.1);
+}
+
+.order-modal textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.order-modal input[type="number"] {
+    max-width: 120px;
+}
+
+.order-modal-error {
+    color: #d93025;
+    background: #fff0ef;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.order-modal-note {
+    background: #f0f7f1;
+    color: #356b3e;
+    padding: 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 5px 0 18px;
+}
+
+.order-modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.order-confirm-btn,
+.order-cancel-btn {
+    flex: 1;
+    min-height: 45px;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.order-confirm-btn {
+    background: #2f7d3c;
+    color: #ffffff;
+}
+
+.order-confirm-btn:hover {
+    background: #24632f;
+}
+
+.order-confirm-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.order-cancel-btn {
+    background: #f0f0f0;
+    color: #555;
+}
+
+.order-cancel-btn:hover {
+    background: #e4e4e4;
 }
 
 /* Responsive Design */
@@ -214,8 +405,26 @@
     }
 
     .call-seller-btn,
-    .email-seller-btn {
+    .email-seller-btn,
+    .whatsapp-seller-btn {
         width: 100%;
         box-sizing: border-box;
+    }
+
+    .order-modal {
+        padding: 22px 18px;
+    }
+
+    .order-modal h2 {
+        font-size: 21px;
+    }
+
+    .order-modal-actions {
+        flex-direction: column;
+    }
+
+    .order-confirm-btn,
+    .order-cancel-btn {
+        width: 100%;
     }
 }

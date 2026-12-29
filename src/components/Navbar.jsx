@@ -19,6 +19,8 @@ function Navbar({
   onDonatedItemClick,
   onDiscountClick,
   onContactClick,
+  cartCount = 0,
+  onCartClick,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -39,6 +41,7 @@ function Navbar({
     <nav className="navbar">
       <div className="container nav-content">
 
+        {/* Logo */}
         <div
           className="logo"
           onClick={() => handleNavigation(onHomeClick)}
@@ -51,6 +54,7 @@ function Navbar({
           </span>
         </div>
 
+        {/* Navigation Links */}
         <div className={`nav-links ${menuOpen ? "mobile-open" : ""}`}>
 
           <a
@@ -84,6 +88,7 @@ function Navbar({
           <a
             onClick={() => {
               handleNavigation(onHomeClick);
+
               setTimeout(() => {
                 document.querySelector(".how-section")?.scrollIntoView({
                   behavior: "smooth",
@@ -125,13 +130,27 @@ function Navbar({
 
         </div>
 
+        {/* Navbar Actions */}
         <div className="nav-actions">
 
-          <button className="cart-btn">
+          {/* Shopping Cart */}
+          <button
+            className="cart-btn"
+            onClick={() => handleNavigation(onCartClick)}
+            type="button"
+            aria-label={`Shopping cart with ${cartCount} items`}
+            title="View Shopping Cart"
+          >
             <ShoppingCart size={21} />
-            <span className="cart-number">2</span>
+
+            {cartCount > 0 && (
+              <span className="cart-number">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
           </button>
 
+          {/* Login / Logout */}
           {!isLoggedIn ? (
             <button
               className="login-btn"
@@ -147,12 +166,14 @@ function Navbar({
               title={`${user?.name || "User"} | Logout`}
             >
               <User size={18} />
+
               <span className="nav-user-text">
                 {user?.name || "User"} | Logout
               </span>
             </button>
           )}
 
+          {/* Mobile Menu */}
           <button
             className="menu-toggle"
             onClick={() => setMenuOpen(!menuOpen)}

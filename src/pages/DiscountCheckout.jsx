@@ -8,7 +8,12 @@ const API_URL = (
 
 const DELIVERY_CHARGE = 60;
 
-function DiscountCheckout({ product, onBack, onPlaceOrder }) {
+function DiscountCheckout({
+    cartItems = [],
+    product,
+    onBack,
+    onPlaceOrder,
+}) {
     const [paymentMethod, setPaymentMethod] = useState("COD");
 
     const [formData, setFormData] = useState({
@@ -21,14 +26,29 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
         verificationCode: "",
     });
 
-    const [quantity, setQuantity] = useState(1);
     const [otpSent, setOtpSent] = useState(false);
     const [otpVerified, setOtpVerified] = useState(false);
     const [sendingOtp, setSendingOtp] = useState(false);
     const [placingOrder, setPlacingOrder] = useState(false);
 
-    const price = Number(product?.discountPrice || 0);
-    const subtotal = price * quantity;
+    // Support both cart checkout and single-product Buy Now
+    const checkoutItems = cartItems.length > 0
+        ? cartItems
+        : product
+            ? [{ product, quantity: 1 }]
+            : [];
+
+    const validItems = checkoutItems.filter(
+        (item) => item.product && item.product._id
+    );
+
+    const subtotal = validItems.reduce((sum, item) => {
+        const price = Number(item.product.discountPrice || 0);
+        const quantity = Number(item.quantity || 1);
+
+        return sum + price * quantity;
+    }, 0);
+
     const total = subtotal + DELIVERY_CHARGE;
 
     const isManualPayment =
@@ -52,12 +72,11 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
             }));
         }
 
-        if (name === "email") {
-            setOtpSent(false);
-            setFormData((prev) => ({
-                ...prev,
-                verificationCode: "",
-            }));
+        if (
+            name === "senderNumber" ||
+            name === "transactionId"
+        ) {
+            setOtpVerified(false);
         }
     };
 
@@ -170,7 +189,10 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!product) return;
+        if (validItems.length === 0) {
+            toast.error("No products available for checkout.");
+            return;
+        }
 
         const phone = validateCustomerPhone();
 
@@ -196,20 +218,20 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
             }
 
             const orderData = {
-                productId: product._id,
-                productName: product.name,
-                quantity,
-                unitPrice: price,
-                subtotal,
-                deliveryCharge: DELIVERY_CHARGE,
-                total,
+                items: validItems.map((item) => ({
+                    productId: item.product._id,
+                    quantity: Number(item.quantity || 1),
+                })),
+
                 paymentMethod,
+
                 customer: {
                     name: formData.name.trim(),
                     email: formData.email.trim().toLowerCase(),
                     phone,
                     address: formData.address.trim(),
                 },
+
                 manualPayment: isManualPayment
                     ? {
                         senderNumber: formData.senderNumber.trim(),
@@ -227,10 +249,20 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
         }
     };
 
-    if (!product) {
+    if (validItems.length === 0) {
         return (
             <div className="discount-checkout-page">
-                Product not found.
+                <div className="checkout-container">
+                    <h2>No products available for checkout.</h2>
+
+                    <button
+                        type="button"
+                        className="checkout-back-btn"
+                        onClick={onBack}
+                    >
+                        ← Back
+                    </button>
+                </div>
             </div>
         );
     }
@@ -244,7 +276,7 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
                     className="checkout-back-btn"
                     onClick={onBack}
                 >
-                    ← Back to Product
+                    ← Back
                 </button>
 
                 <h1 className="checkout-heading">Checkout</h1>
@@ -317,12 +349,11 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
                                 <h2>Payment Method</h2>
 
                                 <div className="payment-options">
-
                                     {[
                                         ["COD", "Cash on Delivery"],
                                         ["SSLCOMMERZ", "Online Payment (SSLCommerz Demo)"],
-                                        ["BKASH", "bKash"],
-                                        ["NAGAD", "Nagad"],
+                                        ["BKASH", "bKash (01796047492)"],
+                                        ["NAGAD", "Nagad (01796047492)"],
                                     ].map(([value, label]) => (
                                         <label
                                             key={value}
@@ -337,23 +368,27 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
                                                     setPaymentMethod(e.target.value);
                                                     setOtpSent(false);
                                                     setOtpVerified(false);
+
                                                     setFormData((prev) => ({
                                                         ...prev,
                                                         verificationCode: "",
                                                     }));
                                                 }}
                                             />
+
                                             <span>{label}</span>
                                         </label>
                                     ))}
-
                                 </div>
 
+                                {/* Manual Payment */}
                                 {isManualPayment && (
                                     <div className="manual-payment-section">
 
                                         <h3>
-                                            {paymentMethod === "BKASH" ? "bKash" : "Nagad"} Payment Details
+                                            {paymentMethod === "BKASH"
+                                                ? "bKash"
+                                                : "Nagad"} Payment Details
                                         </h3>
 
                                         <p>
@@ -362,6 +397,7 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                         <div className="checkout-field">
                                             <label>Your Payment Number</label>
+
                                             <input
                                                 name="senderNumber"
                                                 value={formData.senderNumber}
@@ -373,6 +409,7 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                         <div className="checkout-field">
                                             <label>Transaction ID</label>
+
                                             <input
                                                 name="transactionId"
                                                 value={formData.transactionId}
@@ -384,6 +421,7 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                         <div className="checkout-field">
                                             <label>Email Verification</label>
+
                                             <p>
                                                 Verification code will be sent to your checkout email.
                                             </p>
@@ -404,7 +442,9 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                         {otpSent && (
                                             <div className="checkout-field">
-                                                <label>Enter 6-digit Verification Code</label>
+                                                <label>
+                                                    Enter 6-digit Verification Code
+                                                </label>
 
                                                 <input
                                                     type="text"
@@ -422,7 +462,6 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
                                                 )}
                                             </div>
                                         )}
-
                                     </div>
                                 )}
                             </div>
@@ -434,47 +473,68 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                 <h2>Order Summary</h2>
 
-                                <div className="checkout-product">
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                    />
+                                {validItems.map((item) => {
+                                    const currentProduct = item.product;
+                                    const quantity = Number(item.quantity || 1);
+                                    const price = Number(
+                                        currentProduct.discountPrice || 0
+                                    );
 
-                                    <div>
-                                        <h3>{product.name}</h3>
-                                        <p>Discount Product</p>
-                                        <strong>৳{price.toLocaleString()}</strong>
-                                    </div>
-                                </div>
-
-                                <div className="checkout-quantity">
-                                    <span>Quantity</span>
-
-                                    <div>
-                                        <button
-                                            type="button"
-                                            disabled={quantity <= 1}
-                                            onClick={() =>
-                                                setQuantity((q) => Math.max(1, q - 1))
-                                            }
+                                    return (
+                                        <div
+                                            className="checkout-product"
+                                            key={currentProduct._id}
                                         >
-                                            −
-                                        </button>
+                                            {currentProduct.image ? (
+                                                <img
+                                                    src={currentProduct.image}
+                                                    alt={currentProduct.name}
+                                                />
+                                            ) : (
+                                                <div className="no-image">
+                                                    No Image
+                                                </div>
+                                            )}
 
-                                        <span>{quantity}</span>
+                                            <div>
+                                                <h3>{currentProduct.name}</h3>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => setQuantity((q) => q + 1)}
-                                        >
-                                            +
-                                        </button>
-                                    </div>
+                                                <p>
+                                                    Discount Product
+                                                </p>
+
+                                                <p>
+                                                    Quantity: {quantity}
+                                                </p>
+
+                                                <strong>
+                                                    ৳{price.toLocaleString("en-BD")} × {quantity}
+                                                </strong>
+
+                                                <p>
+                                                    Total: ৳{(
+                                                        price * quantity
+                                                    ).toLocaleString("en-BD")}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+
+                                <div className="checkout-total-row">
+                                    <span>Total Products</span>
+                                    <span>{validItems.reduce(
+                                        (sum, item) =>
+                                            sum + Number(item.quantity || 1),
+                                        0
+                                    )}</span>
                                 </div>
 
                                 <div className="checkout-total-row">
                                     <span>Subtotal</span>
-                                    <span>৳{subtotal.toLocaleString()}</span>
+                                    <span>
+                                        ৳{subtotal.toLocaleString("en-BD")}
+                                    </span>
                                 </div>
 
                                 <div className="checkout-total-row">
@@ -484,15 +544,23 @@ function DiscountCheckout({ product, onBack, onPlaceOrder }) {
 
                                 <div className="checkout-grand-total">
                                     <strong>Total Amount</strong>
-                                    <strong>৳{total.toLocaleString()}</strong>
+
+                                    <strong>
+                                        ৳{total.toLocaleString("en-BD")}
+                                    </strong>
                                 </div>
 
                                 <button
                                     type="submit"
                                     className="place-order-btn"
-                                    disabled={placingOrder || (isManualPayment && !otpSent)}
+                                    disabled={
+                                        placingOrder ||
+                                        (isManualPayment && !otpSent)
+                                    }
                                 >
-                                    {placingOrder ? "Processing..." : "Place Order"}
+                                    {placingOrder
+                                        ? "Processing..."
+                                        : "Place Order"}
                                 </button>
 
                                 <p className="checkout-note">

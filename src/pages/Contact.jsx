@@ -65,8 +65,7 @@ const Contact = () => {
                     <span>GET IN TOUCH</span>
                     <h1>Contact <strong>Us</strong></h1>
                     <p>
-                        Have questions or need assistance? We would love to hear from you.
-                        Send us a message and our team will be happy to help.
+                        Have any questions? Do you want to be A Donor or Seller simply request us and we will get back to you as soon as possible.
                     </p>
                 </div>
 
@@ -103,10 +102,7 @@ const Contact = () => {
                             </div>
                         </div>
 
-                        <div className="contact-note">
-                            <MessageCircle size={22} />
-                            <p>Every message matters. Thank you for being part of ShareMart!</p>
-                        </div>
+
                     </div>
 
                     <div className="contact-form-card">

@@ -1,7 +1,12 @@
 
 import React from "react";
 
-const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
+const DiscountProductDetails = ({
+    product,
+    onBack,
+    onBuyNow,
+    onAddToCart,
+}) => {
     if (!product) {
         return (
             <section className="discount-details-page">
@@ -30,6 +35,9 @@ const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
         Number.isNaN(expiryDate.getTime()) ||
         expiryDate.getTime() <= Date.now();
 
+    const isOutOfStock =
+        !product.stockQuantity || product.stockQuantity < 1;
+
     const formattedExpiry =
         expiryDate && !Number.isNaN(expiryDate.getTime())
             ? expiryDate.toLocaleString("en-BD", {
@@ -37,6 +45,14 @@ const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
                 timeStyle: "short",
             })
             : "Not available";
+
+    const handleAddToCart = () => {
+        if (isExpired || isOutOfStock) return;
+
+        if (onAddToCart) {
+            onAddToCart(product);
+        }
+    };
 
     return (
         <section className="discount-details-page">
@@ -146,6 +162,13 @@ const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
                                 </strong>
                             </div>
 
+                            <div className="discount-information-box">
+                                <span>Available Stock</span>
+                                <strong>
+                                    {product.stockQuantity ?? 0}
+                                </strong>
+                            </div>
+
                         </div>
 
                         {/* Expiry */}
@@ -161,14 +184,32 @@ const DiscountProductDetails = ({ product, onBack, onBuyNow }) => {
                             )}
                         </div>
 
+                        {/* Add to Cart */}
+                        <button
+                            type="button"
+                            onClick={handleAddToCart}
+                            disabled={isExpired || isOutOfStock}
+                            className="add-to-cart-btn"
+                        >
+                            {isExpired
+                                ? "Offer Expired"
+                                : isOutOfStock
+                                    ? "Out of Stock"
+                                    : "Add to Cart"}
+                        </button>
+
                         {/* Buy Now */}
                         <button
                             type="button"
                             onClick={onBuyNow}
-                            disabled={isExpired}
+                            disabled={isExpired || isOutOfStock}
                             className="discount-buy-btn"
                         >
-                            {isExpired ? "Offer Expired" : "Buy Now"}
+                            {isExpired
+                                ? "Offer Expired"
+                                : isOutOfStock
+                                    ? "Out of Stock"
+                                    : "Buy Now"}
                         </button>
 
                         <p className="discount-footer-note">

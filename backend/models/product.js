@@ -23,8 +23,10 @@ const productSchema = new mongoose.Schema(
         },
         condition: {
             type: String,
-            required: true,
             enum: ["Like New", "Good", "Used"],
+            required: function () {
+                return this.isDiscount !== true;
+            },
         },
         location: {
             type: String,

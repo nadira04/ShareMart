@@ -163,21 +163,23 @@ function Marketplace({
 
                         <div className="product-grid">
 
+
                             {filteredProducts.map((product) => (
-                                <div
-                                    className="product-card"
-                                    key={product._id}
-                                >
-                                    {product.image ? (
-                                        <img
-                                            src={product.image}
-                                            alt={product.name}
-                                        />
-                                    ) : (
-                                        <div className="no-image">
-                                            No Image
-                                        </div>
-                                    )}
+                                <div className="product-card" key={product._id}>
+
+                                    <div className="product-image-container">
+                                        {product.image ? (
+                                            <img
+                                                src={product.image}
+                                                alt={product.name}
+                                                className="product-image"
+                                            />
+                                        ) : (
+                                            <div className="no-image">
+                                                No Image
+                                            </div>
+                                        )}
+                                    </div>
 
                                     <div className="product-info">
 

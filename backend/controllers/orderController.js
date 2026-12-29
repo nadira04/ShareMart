@@ -15,7 +15,11 @@ const ALLOWED_PAYMENT_METHODS = [
     "NAGAD",
 ];
 
+
+// =====================================
 // COMMON ORDER CREATION FUNCTION
+// Supports single product + multiple cart products
+// =====================================
 const createOrder = async (req, res, isDiscount) => {
     const session = await mongoose.startSession();
 
@@ -23,19 +27,11 @@ const createOrder = async (req, res, isDiscount) => {
         const {
             productId,
             quantity,
+            items: requestedItems,
             paymentMethod,
             customer,
             manualPayment,
         } = req.body;
-
-        if (
-            !productId ||
-            !mongoose.Types.ObjectId.isValid(productId)
-        ) {
-            return res.status(400).json({
-                message: "Invalid product.",
-            });
-        }
 
         if (
             !customer?.name ||
@@ -49,22 +45,71 @@ const createOrder = async (req, res, isDiscount) => {
         }
 
         const email = customer.email.trim().toLowerCase();
-        const orderQuantity = Number(quantity);
-
-        if (
-            !Number.isInteger(orderQuantity) ||
-            orderQuantity < 1 ||
-            orderQuantity > 100
-        ) {
-            return res.status(400).json({
-                message: "Invalid product quantity.",
-            });
-        }
 
         if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
             return res.status(400).json({
                 message: "Invalid payment method.",
             });
+        }
+
+        // Support old single-product checkout
+        // and new multiple-product cart checkout.
+        let orderItems = [];
+
+        if (Array.isArray(requestedItems)) {
+            orderItems = requestedItems;
+        } else if (productId) {
+            orderItems = [
+                {
+                    productId,
+                    quantity,
+                },
+            ];
+        }
+
+        if (orderItems.length === 0 || orderItems.length > 50) {
+            return res.status(400).json({
+                message: "Your cart must contain between 1 and 50 products.",
+            });
+        }
+
+        // Validate and combine duplicate products.
+        const quantityMap = new Map();
+
+        for (const item of orderItems) {
+            if (
+                !item.productId ||
+                !mongoose.Types.ObjectId.isValid(item.productId)
+            ) {
+                return res.status(400).json({
+                    message: "Invalid product in cart.",
+                });
+            }
+
+            const itemQuantity = Number(item.quantity);
+
+            if (
+                !Number.isInteger(itemQuantity) ||
+                itemQuantity < 1 ||
+                itemQuantity > 100
+            ) {
+                return res.status(400).json({
+                    message: "Invalid product quantity.",
+                });
+            }
+
+            const id = String(item.productId);
+
+            quantityMap.set(
+                id,
+                (quantityMap.get(id) || 0) + itemQuantity
+            );
+
+            if (quantityMap.get(id) > 100) {
+                return res.status(400).json({
+                    message: "Maximum quantity per product is 100.",
+                });
+            }
         }
 
         const isManual =
@@ -101,62 +146,92 @@ const createOrder = async (req, res, isDiscount) => {
         let createdOrder;
 
         await session.withTransaction(async () => {
-            // ATOMIC STOCK RESERVATION
-            const product = await Product.findOneAndUpdate(
-                {
-                    _id: productId,
-                    status: "approved",
-                    isDiscount: isDiscount ? true : { $ne: true },
-                    isDeleted: { $ne: true },
-                    stockQuantity: { $gte: orderQuantity },
-                },
-                {
-                    $inc: {
-                        stockQuantity: -orderQuantity,
+            const savedItems = [];
+            let subtotal = 0;
+
+            // Reserve stock for every product in the same transaction.
+            for (const [id, itemQuantity] of quantityMap.entries()) {
+                const product = await Product.findOneAndUpdate(
+                    {
+                        _id: id,
+                        status: "approved",
+                        isDiscount: isDiscount
+                            ? true
+                            : { $ne: true },
+                        isDeleted: { $ne: true },
+                        stockQuantity: { $gte: itemQuantity },
                     },
-                },
-                {
-                    new: true,
-                    session,
+                    {
+                        $inc: {
+                            stockQuantity: -itemQuantity,
+                        },
+                    },
+                    {
+                        new: true,
+                        session,
+                    }
+                );
+
+                if (!product) {
+                    const exists = await Product.findOne({
+                        _id: id,
+                        status: "approved",
+                        isDiscount: isDiscount
+                            ? true
+                            : { $ne: true },
+                        isDeleted: { $ne: true },
+                    }).session(session);
+
+                    if (!exists) {
+                        throw new Error("PRODUCT_NOT_FOUND");
+                    }
+
+                    throw new Error("OUT_OF_STOCK");
                 }
-            );
 
-            if (!product) {
-                const exists = await Product.findOne({
-                    _id: productId,
-                    status: "approved",
-                    isDiscount,
-                    isDeleted: { $ne: true },
-                }).session(session);
-
-                if (!exists) {
-                    throw new Error("PRODUCT_NOT_FOUND");
+                if (!product.seller) {
+                    throw new Error("SELLER_NOT_FOUND");
                 }
 
-                throw new Error("OUT_OF_STOCK");
+                const unitPrice = Number(
+                    isDiscount
+                        ? product.discountPrice
+                        : product.price
+                );
+
+                if (
+                    !Number.isFinite(unitPrice) ||
+                    unitPrice <= 0
+                ) {
+                    throw new Error("INVALID_PRODUCT_PRICE");
+                }
+
+                const itemSubtotal = Number(
+                    (unitPrice * itemQuantity).toFixed(2)
+                );
+
+                subtotal += itemSubtotal;
+
+                savedItems.push({
+                    product: product._id,
+                    seller: product.seller,
+                    productName: product.name,
+                    productImage: product.image || "",
+                    quantity: itemQuantity,
+                    unitPrice,
+                    subtotal: itemSubtotal,
+                    status: "Pending",
+                    stockRestored: false,
+                });
             }
 
-            if (!product.seller) {
-                throw new Error("SELLER_NOT_FOUND");
-            }
+            subtotal = Number(subtotal.toFixed(2));
 
-            const unitPrice = isDiscount
-                ? product.discountPrice
-                : product.price;
-
-            if (
-                !Number.isFinite(unitPrice) ||
-                unitPrice <= 0
-            ) {
-                throw new Error("INVALID_PRODUCT_PRICE");
-            }
-
-            const subtotal = Number(
-                (unitPrice * orderQuantity).toFixed(2)
-            );
+            // Delivery charge is applied only once.
+            const deliveryCharge = DELIVERY_CHARGE;
 
             const totalAmount = Number(
-                (subtotal + DELIVERY_CHARGE).toFixed(2)
+                (subtotal + deliveryCharge).toFixed(2)
             );
 
             const orderNumber =
@@ -168,6 +243,10 @@ const createOrder = async (req, res, isDiscount) => {
             const orderData = {
                 orderNumber,
 
+                orderType: isDiscount
+                    ? "DISCOUNT"
+                    : "REGULAR",
+
                 customer: {
                     user: req.user?.userId || null,
                     name: customer.name.trim(),
@@ -176,22 +255,10 @@ const createOrder = async (req, res, isDiscount) => {
                     address: customer.address.trim(),
                 },
 
-                items: [
-                    {
-                        product: product._id,
-                        seller: product.seller,
-                        productName: product.name,
-                        productImage: product.image || "",
-                        quantity: orderQuantity,
-                        unitPrice,
-                        subtotal,
-                        status: "Pending",
-                        stockRestored: false,
-                    },
-                ],
+                items: savedItems,
 
                 subtotal,
-                deliveryCharge: DELIVERY_CHARGE,
+                deliveryCharge,
                 totalAmount,
 
                 paymentMethod,
@@ -236,25 +303,25 @@ const createOrder = async (req, res, isDiscount) => {
 
         if (error.message === "PRODUCT_NOT_FOUND") {
             return res.status(404).json({
-                message: "Product not found or unavailable.",
+                message: "One or more products are unavailable.",
             });
         }
 
         if (error.message === "OUT_OF_STOCK") {
             return res.status(409).json({
-                message: "Sorry! This product does not have enough stock.",
+                message: "Sorry! One or more products do not have enough stock.",
             });
         }
 
         if (error.message === "SELLER_NOT_FOUND") {
             return res.status(400).json({
-                message: "Product seller information is missing.",
+                message: "A product seller's information is missing.",
             });
         }
 
         if (error.message === "INVALID_PRODUCT_PRICE") {
             return res.status(400).json({
-                message: "Invalid product price.",
+                message: "A product has an invalid price.",
             });
         }
 
@@ -268,17 +335,416 @@ const createOrder = async (req, res, isDiscount) => {
     }
 };
 
+// =====================================
 // DISCOUNT PRODUCT ORDER
+// =====================================
 const createDiscountOrder = async (req, res) => {
     return createOrder(req, res, true);
 };
 
+// =====================================
 // NORMAL PRODUCT ORDER
+// =====================================
 const createProductOrder = async (req, res) => {
     return createOrder(req, res, false);
 };
 
+// =====================================
+// SECOND-HAND PRODUCT ORDER REQUEST
+// Stock will NOT decrease here.
+// =====================================
+const createSecondHandOrder = async (req, res) => {
+    try {
+        const {
+            productId,
+            quantity,
+            customer,
+        } = req.body;
+
+        if (
+            !productId ||
+            !mongoose.Types.ObjectId.isValid(productId)
+        ) {
+            return res.status(400).json({
+                message: "Invalid product.",
+            });
+        }
+
+        if (
+            !customer?.name ||
+            !customer?.email ||
+            !customer?.phone ||
+            !customer?.address
+        ) {
+            return res.status(400).json({
+                message: "Please provide complete customer information.",
+            });
+        }
+
+        const orderQuantity = Number(quantity);
+
+        if (
+            !Number.isInteger(orderQuantity) ||
+            orderQuantity < 1 ||
+            orderQuantity > 100
+        ) {
+            return res.status(400).json({
+                message: "Invalid product quantity.",
+            });
+        }
+
+        const email = customer.email.trim().toLowerCase();
+
+        const product = await Product.findOne({
+            _id: productId,
+            status: "approved",
+            isDiscount: { $ne: true },
+            isDeleted: { $ne: true },
+        });
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found or unavailable.",
+            });
+        }
+
+        if (!product.seller) {
+            return res.status(400).json({
+                message: "Product seller information is missing.",
+            });
+        }
+
+        if (
+            String(product.seller) === String(req.user.userId)
+        ) {
+            return res.status(400).json({
+                message: "You cannot order your own product.",
+            });
+        }
+
+        // Check available stock without decreasing it.
+        if (product.stockQuantity < orderQuantity) {
+            return res.status(409).json({
+                message: "Not enough stock available.",
+            });
+        }
+
+        const unitPrice = Number(product.price);
+
+        if (
+            !Number.isFinite(unitPrice) ||
+            unitPrice <= 0
+        ) {
+            return res.status(400).json({
+                message: "Invalid product price.",
+            });
+        }
+
+        const subtotal = Number(
+            (unitPrice * orderQuantity).toFixed(2)
+        );
+
+        const orderNumber =
+            "SM-" +
+            Date.now() +
+            "-" +
+            crypto.randomBytes(3).toString("hex").toUpperCase();
+
+        const order = await Order.create({
+            orderNumber,
+
+            orderType: "SECOND_HAND",
+
+            customer: {
+                user: req.user.userId,
+                name: customer.name.trim(),
+                email,
+                phone: customer.phone.trim(),
+                address: customer.address.trim(),
+            },
+
+            items: [
+                {
+                    product: product._id,
+                    seller: product.seller,
+                    productName: product.name,
+                    productImage: product.image || "",
+                    quantity: orderQuantity,
+                    unitPrice,
+                    subtotal,
+                    status: "Pending",
+                    stockRestored: false,
+                },
+            ],
+
+            subtotal,
+            deliveryCharge: 0,
+            totalAmount: subtotal,
+
+            paymentMethod: "DIRECT",
+            paymentStatus: "Pending",
+
+            overallStatus: "Pending",
+        });
+
+        return res.status(201).json({
+            message: "Order request sent to the seller successfully!",
+            order,
+        });
+
+    } catch (error) {
+        console.error("SECOND HAND ORDER ERROR:", error);
+
+        return res.status(500).json({
+            message: "Failed to send order request.",
+            error: error.message,
+        });
+    }
+};
+
+// =====================================
+// SELLER ACCEPT SECOND-HAND ORDER
+// Stock decreases only after acceptance.
+// =====================================
+const acceptSecondHandOrder = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const { orderId } = req.params;
+        const sellerId = req.user.userId;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                message: "Invalid order ID.",
+            });
+        }
+
+        let acceptedOrder;
+
+        await session.withTransaction(async () => {
+            const order = await Order.findOne({
+                _id: orderId,
+                orderType: "SECOND_HAND",
+                paymentMethod: "DIRECT",
+                overallStatus: "Pending",
+                "items.seller": sellerId,
+            }).session(session);
+
+            if (!order) {
+                throw new Error("ORDER_NOT_FOUND");
+            }
+
+            if (order.items.length !== 1) {
+                throw new Error("INVALID_ORDER_ITEMS");
+            }
+
+            const item = order.items[0];
+
+            if (item.status !== "Pending") {
+                throw new Error("ORDER_ALREADY_PROCESSED");
+            }
+
+            if (String(order.customer.user) === String(sellerId)) {
+                throw new Error("OWN_ORDER");
+            }
+
+            // Recheck and decrease stock atomically.
+            const updatedProduct = await Product.findOneAndUpdate(
+                {
+                    _id: item.product,
+                    seller: sellerId,
+                    status: "approved",
+                    isDiscount: { $ne: true },
+                    isDeleted: { $ne: true },
+                    stockQuantity: { $gte: item.quantity },
+                },
+                {
+                    $inc: {
+                        stockQuantity: -item.quantity,
+                    },
+                },
+                {
+                    new: true,
+                    session,
+                }
+            );
+
+            if (!updatedProduct) {
+                throw new Error("OUT_OF_STOCK");
+            }
+
+            item.status = "Processing";
+            item.stockRestored = false;
+
+            order.overallStatus = "Processing";
+
+            await order.save({ session });
+
+            acceptedOrder = order;
+        });
+
+        return res.status(200).json({
+            message: "Order accepted successfully. Stock updated.",
+            order: acceptedOrder,
+        });
+
+    } catch (error) {
+        console.error("ACCEPT SECOND HAND ORDER ERROR:", error);
+
+        const errors = {
+            ORDER_NOT_FOUND: [404, "Order not found or you do not own this order."],
+            INVALID_ORDER_ITEMS: [400, "Invalid second-hand order."],
+            ORDER_ALREADY_PROCESSED: [400, "This order has already been processed."],
+            OWN_ORDER: [400, "You cannot accept your own order."],
+            OUT_OF_STOCK: [409, "Not enough stock available to accept this order."],
+        };
+
+        const result = errors[error.message];
+
+        if (result) {
+            return res.status(result[0]).json({
+                message: result[1],
+            });
+        }
+
+        return res.status(500).json({
+            message: "Failed to accept order.",
+        });
+
+    } finally {
+        await session.endSession();
+    }
+};
+
+// =====================================
+// SELLER REJECT SECOND-HAND ORDER
+// Stock remains unchanged.
+// =====================================
+const rejectSecondHandOrder = async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const sellerId = req.user.userId;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                message: "Invalid order ID.",
+            });
+        }
+
+        const order = await Order.findOne({
+            _id: orderId,
+            orderType: "SECOND_HAND",
+            paymentMethod: "DIRECT",
+            overallStatus: "Pending",
+            "items.seller": sellerId,
+        });
+
+        if (!order) {
+            return res.status(404).json({
+                message: "Pending order not found or you do not own this order.",
+            });
+        }
+
+        if (
+            order.items.length !== 1 ||
+            order.items[0].status !== "Pending"
+        ) {
+            return res.status(400).json({
+                message: "This order cannot be rejected.",
+            });
+        }
+
+        order.items[0].status = "Cancelled";
+        order.overallStatus = "Cancelled";
+
+        // No stock restoration is needed.
+        await order.save();
+
+        return res.status(200).json({
+            message: "Order rejected successfully.",
+            order,
+        });
+
+    } catch (error) {
+        console.error("REJECT SECOND HAND ORDER ERROR:", error);
+
+        return res.status(500).json({
+            message: "Failed to reject order.",
+        });
+    }
+};
+
+// =====================================
+// SELLER MARK SECOND-HAND PAYMENT AS PAID
+// Only after actually receiving payment.
+// =====================================
+const markSecondHandPaymentPaid = async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const sellerId = req.user.userId;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                message: "Invalid order ID.",
+            });
+        }
+
+        const order = await Order.findOne({
+            _id: orderId,
+            orderType: "SECOND_HAND",
+            paymentMethod: "DIRECT",
+            "items.seller": sellerId,
+        });
+
+        if (!order) {
+            return res.status(404).json({
+                message: "Order not found or you do not own this order.",
+            });
+        }
+
+        if (
+            !["Processing", "Shipped", "Delivered"].includes(
+                order.overallStatus
+            )
+        ) {
+            return res.status(400).json({
+                message: "Only accepted orders can be marked as paid.",
+            });
+        }
+
+        if (order.paymentStatus === "Paid") {
+            return res.status(400).json({
+                message: "Payment is already marked as paid.",
+            });
+        }
+
+        if (order.paymentStatus !== "Pending") {
+            return res.status(400).json({
+                message: "This payment cannot be updated.",
+            });
+        }
+
+        order.paymentStatus = "Paid";
+
+        await order.save();
+
+        return res.status(200).json({
+            message: "Payment marked as paid successfully.",
+            order,
+        });
+
+    } catch (error) {
+        console.error("SECOND HAND PAYMENT ERROR:", error);
+
+        return res.status(500).json({
+            message: "Failed to update payment status.",
+        });
+    }
+};
+
+// =====================================
 // CUSTOMER ORDER HISTORY
+// =====================================
 const getMyOrders = async (req, res) => {
     try {
         const orders = await Order.find({
@@ -300,7 +766,9 @@ const getMyOrders = async (req, res) => {
     }
 };
 
+// =====================================
 // CUSTOMER CANCEL ORDER
+// =====================================
 const cancelMyOrder = async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -347,7 +815,6 @@ const cancelMyOrder = async (req, res) => {
                     continue;
                 }
 
-                // Restore stock exactly once.
                 const updated = await Order.updateOne(
                     {
                         _id: order._id,
@@ -370,17 +837,23 @@ const cancelMyOrder = async (req, res) => {
                 if (updated.modifiedCount !== 1) {
                     throw new Error("STOCK_RESTORE_CONFLICT");
                 }
+
                 item.stockRestored = true;
                 item.status = "Cancelled";
-                await Product.updateOne(
-                    { _id: item.product },
-                    {
-                        $inc: {
-                            stockQuantity: item.quantity,
+
+                // Second-hand pending orders never reserved stock.
+                // Therefore, do not increase stock when cancelling them.
+                if (order.orderType !== "SECOND_HAND") {
+                    await Product.updateOne(
+                        { _id: item.product },
+                        {
+                            $inc: {
+                                stockQuantity: item.quantity,
+                            },
                         },
-                    },
-                    { session }
-                );
+                        { session }
+                    );
+                }
             }
 
             order.overallStatus = "Cancelled";
@@ -392,7 +865,7 @@ const cancelMyOrder = async (req, res) => {
         });
 
         return res.status(200).json({
-            message: "Order cancelled and stock restored successfully.",
+            message: "Order cancelled successfully.",
             order: cancelledOrder,
         });
 
@@ -423,6 +896,7 @@ const cancelMyOrder = async (req, res) => {
         await session.endSession();
     }
 };
+
 // =====================================
 // SELLER: CUSTOMER ORDERS
 // =====================================
@@ -432,9 +906,10 @@ const getSellerOrders = async (req, res) => {
 
         const orders = await Order.find({
             "items.seller": sellerId,
-        }).sort({ createdAt: -1 }).lean();
+        })
+            .sort({ createdAt: -1 })
+            .lean();
 
-        // Seller শুধু নিজের product-এর order items দেখতে পারবে
         const sellerOrders = orders.map((order) => ({
             ...order,
             items: order.items.filter(
@@ -455,7 +930,6 @@ const getSellerOrders = async (req, res) => {
         });
     }
 };
-
 
 // =====================================
 // SELLER: UPDATE OWN ORDER ITEM STATUS
@@ -510,14 +984,16 @@ const updateSellerOrderItemStatus = async (req, res) => {
             });
         }
 
-        // Cancelled item আর update করা যাবে না
         if (item.status === "Cancelled") {
             return res.status(400).json({
                 message: "Cancelled order items cannot be updated.",
             });
         }
-        // Online/manual payment must be confirmed before processing
+
+        // Second-hand DIRECT orders do not require
+        // payment confirmation before processing.
         if (
+            order.orderType !== "SECOND_HAND" &&
             order.paymentMethod !== "COD" &&
             order.paymentStatus !== "Paid"
         ) {
@@ -525,7 +1001,7 @@ const updateSellerOrderItemStatus = async (req, res) => {
                 message: "Payment must be confirmed before processing this order.",
             });
         }
-        // Status সামনে এগোবে, পেছনে যাবে না
+
         const statusOrder = [
             "Pending",
             "Processing",
@@ -539,6 +1015,16 @@ const updateSellerOrderItemStatus = async (req, res) => {
         if (newIndex < currentIndex) {
             return res.status(400).json({
                 message: "You cannot move an order to a previous status.",
+            });
+        }
+
+        // Second-hand order must be accepted first.
+        if (
+            order.orderType === "SECOND_HAND" &&
+            item.status === "Pending"
+        ) {
+            return res.status(400).json({
+                message: "Please accept this second-hand order first.",
             });
         }
 
@@ -561,18 +1047,34 @@ const updateSellerOrderItemStatus = async (req, res) => {
             }
         }
 
-        // পুরো order-এর overall status calculate
-        const itemStatuses = order.items.map((orderItem) => orderItem.status);
+        // Calculate overall order status.
+        const itemStatuses = order.items.map(
+            (orderItem) => orderItem.status
+        );
 
         if (itemStatuses.every((value) => value === "Cancelled")) {
             order.overallStatus = "Cancelled";
-        } else if (itemStatuses.every((value) => value === "Delivered" || value === "Cancelled")) {
+        } else if (
+            itemStatuses.every(
+                (value) =>
+                    value === "Delivered" ||
+                    value === "Cancelled"
+            )
+        ) {
             order.overallStatus = itemStatuses.includes("Cancelled")
                 ? "Partially Completed"
                 : "Delivered";
-        } else if (itemStatuses.every((value) => value === "Pending")) {
+        } else if (
+            itemStatuses.every((value) => value === "Pending")
+        ) {
             order.overallStatus = "Pending";
-        } else if (itemStatuses.every((value) => value === "Pending" || value === "Processing")) {
+        } else if (
+            itemStatuses.every(
+                (value) =>
+                    value === "Pending" ||
+                    value === "Processing"
+            )
+        ) {
             order.overallStatus = "Processing";
         } else {
             order.overallStatus = "Partially Completed";
@@ -594,15 +1096,12 @@ const updateSellerOrderItemStatus = async (req, res) => {
     }
 };
 
-
 // =====================================
 // SELLER: SALES ANALYTICS
 // =====================================
 const getSellerAnalytics = async (req, res) => {
     try {
         const sellerId = new mongoose.Types.ObjectId(req.user.userId);
-
-
 
         const sales = await Order.aggregate([
             { $unwind: "$items" },
@@ -613,7 +1112,12 @@ const getSellerAnalytics = async (req, res) => {
                     $or: [
                         {
                             paymentMethod: {
-                                $in: ["SSLCOMMERZ", "BKASH", "NAGAD"],
+                                $in: [
+                                    "SSLCOMMERZ",
+                                    "BKASH",
+                                    "NAGAD",
+                                    "DIRECT",
+                                ],
                             },
                             paymentStatus: "Paid",
                         },
@@ -630,9 +1134,15 @@ const getSellerAnalytics = async (req, res) => {
                         {
                             $group: {
                                 _id: null,
-                                totalSales: { $sum: "$items.subtotal" },
-                                totalItemsSold: { $sum: "$items.quantity" },
-                                totalOrders: { $addToSet: "$_id" },
+                                totalSales: {
+                                    $sum: "$items.subtotal",
+                                },
+                                totalItemsSold: {
+                                    $sum: "$items.quantity",
+                                },
+                                totalOrders: {
+                                    $addToSet: "$_id",
+                                },
                             },
                         },
                         {
@@ -640,7 +1150,9 @@ const getSellerAnalytics = async (req, res) => {
                                 _id: 0,
                                 totalSales: 1,
                                 totalItemsSold: 1,
-                                totalOrders: { $size: "$totalOrders" },
+                                totalOrders: {
+                                    $size: "$totalOrders",
+                                },
                             },
                         },
                     ],
@@ -662,8 +1174,12 @@ const getSellerAnalytics = async (req, res) => {
                                         },
                                     },
                                 },
-                                revenue: { $sum: "$items.subtotal" },
-                                orders: { $addToSet: "$_id" },
+                                revenue: {
+                                    $sum: "$items.subtotal",
+                                },
+                                orders: {
+                                    $addToSet: "$_id",
+                                },
                             },
                         },
                         {
@@ -671,11 +1187,18 @@ const getSellerAnalytics = async (req, res) => {
                                 year: "$_id.year",
                                 month: "$_id.month",
                                 revenue: 1,
-                                totalOrders: { $size: "$orders" },
+                                totalOrders: {
+                                    $size: "$orders",
+                                },
                                 _id: 0,
                             },
                         },
-                        { $sort: { year: 1, month: 1 } },
+                        {
+                            $sort: {
+                                year: 1,
+                                month: 1,
+                            },
+                        },
                     ],
 
                     yearly: [
@@ -687,19 +1210,29 @@ const getSellerAnalytics = async (req, res) => {
                                         timezone: "Asia/Dhaka",
                                     },
                                 },
-                                revenue: { $sum: "$items.subtotal" },
-                                orders: { $addToSet: "$_id" },
+                                revenue: {
+                                    $sum: "$items.subtotal",
+                                },
+                                orders: {
+                                    $addToSet: "$_id",
+                                },
                             },
                         },
                         {
                             $project: {
                                 year: "$_id",
                                 revenue: 1,
-                                totalOrders: { $size: "$orders" },
+                                totalOrders: {
+                                    $size: "$orders",
+                                },
                                 _id: 0,
                             },
                         },
-                        { $sort: { year: 1 } },
+                        {
+                            $sort: {
+                                year: 1,
+                            },
+                        },
                     ],
                 },
             },
@@ -725,6 +1258,7 @@ const getSellerAnalytics = async (req, res) => {
         });
     }
 };
+
 // =====================================
 // SELLER: VERIFY MANUAL PAYMENT
 // =====================================
@@ -760,8 +1294,6 @@ const verifyManualPayment = async (req, res) => {
             });
         }
 
-        // Do not let one seller verify a payment
-        // belonging to a multi-seller order.
         const activeItems = order.items.filter(
             (item) => item.status !== "Cancelled"
         );
@@ -794,13 +1326,6 @@ const verifyManualPayment = async (req, res) => {
             });
         }
 
-        /*
-          IMPORTANT:
-          Seller must first check the transaction in their
-          bKash/Nagad account and confirm the received amount.
-          Only then should this endpoint be called.
-        */
-
         order.manualPayment.verified = true;
         order.paymentStatus = "Paid";
 
@@ -819,9 +1344,19 @@ const verifyManualPayment = async (req, res) => {
         });
     }
 };
+
+// =====================================
+// EXPORT CONTROLLERS
+// =====================================
 module.exports = {
     createDiscountOrder,
     createProductOrder,
+    createSecondHandOrder,
+
+    acceptSecondHandOrder,
+    rejectSecondHandOrder,
+    markSecondHandPaymentPaid,
+
     getMyOrders,
     cancelMyOrder,
 

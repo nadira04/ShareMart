@@ -10,6 +10,7 @@ function AddDiscountProduct({ onBack }) {
         location: "",
         discountPercentage: "",
         expiryDate: "",
+        stockQuantity: "1",
     });
 
     const [image, setImage] = useState(null);
@@ -25,7 +26,7 @@ function AddDiscountProduct({ onBack }) {
     };
 
     const handleImageChange = (e) => {
-        setImage(e.target.files[0]);
+        setImage(e.target.files[0] || null);
     };
 
     const originalPrice = Number(formData.price);
@@ -42,8 +43,20 @@ function AddDiscountProduct({ onBack }) {
         setMessage("");
         setError("");
 
-        if (new Date(formData.expiryDate) <= new Date()) {
+        if (!formData.expiryDate ||
+            new Date(formData.expiryDate) <= new Date()) {
             setError("Please select a future expiry date and time.");
+            return;
+        }
+
+        if (!Number.isInteger(Number(formData.stockQuantity)) ||
+            Number(formData.stockQuantity) < 0) {
+            setError("Please enter a valid stock quantity.");
+            return;
+        }
+
+        if (!image) {
+            setError("Please select a product image.");
             return;
         }
 
@@ -56,21 +69,18 @@ function AddDiscountProduct({ onBack }) {
 
         const data = new FormData();
 
-        data.append("name", formData.name);
-        data.append("description", formData.description);
+        data.append("name", formData.name.trim());
+        data.append("description", formData.description.trim());
         data.append("price", formData.price);
         data.append("category", formData.category);
-        data.append("location", formData.location);
+        data.append("location", formData.location.trim());
         data.append("discountPercentage", formData.discountPercentage);
-
+        data.append("stockQuantity", formData.stockQuantity);
         data.append(
             "expiryDate",
             new Date(formData.expiryDate).toISOString()
         );
-
-        if (image) {
-            data.append("image", image);
-        }
+        data.append("image", image);
 
         try {
             setLoading(true);
@@ -105,15 +115,19 @@ function AddDiscountProduct({ onBack }) {
                 location: "",
                 discountPercentage: "",
                 expiryDate: "",
+                stockQuantity: "1",
             });
 
             setImage(null);
 
-            const fileInput = document.getElementById("discount-product-image");
+            const fileInput = document.getElementById(
+                "discount-product-image"
+            );
 
             if (fileInput) {
                 fileInput.value = "";
             }
+
         } catch (error) {
             setError("Server connection failed.");
         } finally {
@@ -139,11 +153,9 @@ function AddDiscountProduct({ onBack }) {
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label>Product Name</label>
-
                         <input
                             type="text"
                             name="name"
-                            placeholder="Example: Fresh Food Package"
                             value={formData.name}
                             onChange={handleChange}
                             required
@@ -152,10 +164,8 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Description</label>
-
                         <textarea
                             name="description"
-                            placeholder="Describe your product..."
                             value={formData.description}
                             onChange={handleChange}
                             required
@@ -164,11 +174,9 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Original Price (BDT)</label>
-
                         <input
                             type="number"
                             name="price"
-                            placeholder="Example: 1000"
                             min="0.01"
                             step="0.01"
                             value={formData.price}
@@ -179,11 +187,9 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Discount Percentage (%)</label>
-
                         <input
                             type="number"
                             name="discountPercentage"
-                            placeholder="Example: 50"
                             min="1"
                             max="99"
                             step="1"
@@ -195,7 +201,6 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Discount Price (BDT)</label>
-
                         <input
                             type="text"
                             value={discountPrice > 0 ? discountPrice.toFixed(2) : ""}
@@ -205,8 +210,20 @@ function AddDiscountProduct({ onBack }) {
                     </div>
 
                     <div className="form-group">
-                        <label>Category</label>
+                        <label>Stock Quantity</label>
+                        <input
+                            type="number"
+                            name="stockQuantity"
+                            min="0"
+                            step="1"
+                            value={formData.stockQuantity}
+                            onChange={handleChange}
+                            required
+                        />
+                    </div>
 
+                    <div className="form-group">
+                        <label>Category</label>
                         <select
                             name="category"
                             value={formData.category}
@@ -227,15 +244,11 @@ function AddDiscountProduct({ onBack }) {
                         </select>
                     </div>
 
-
-
                     <div className="form-group">
                         <label>Location</label>
-
                         <input
                             type="text"
                             name="location"
-                            placeholder="Example: Sylhet, Bangladesh"
                             value={formData.location}
                             onChange={handleChange}
                             required
@@ -244,13 +257,12 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Expiry Date and Time</label>
-
                         <input
                             type="datetime-local"
                             name="expiryDate"
-                            min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-                                .toISOString()
-                                .slice(0, 16)}
+                            min={new Date(
+                                Date.now() - new Date().getTimezoneOffset() * 60000
+                            ).toISOString().slice(0, 16)}
                             value={formData.expiryDate}
                             onChange={handleChange}
                             required
@@ -259,34 +271,23 @@ function AddDiscountProduct({ onBack }) {
 
                     <div className="form-group">
                         <label>Product Image</label>
-
                         <input
                             id="discount-product-image"
                             type="file"
                             accept="image/*"
                             onChange={handleImageChange}
+                            required
                         />
 
-                        {image && (
-                            <small>Selected: {image.name}</small>
-                        )}
+                        {image && <small>Selected: {image.name}</small>}
                     </div>
 
                     {discountPrice > 0 && (
                         <div className="discount-preview">
                             <h3>Discount Preview</h3>
-
-                            <p>
-                                Original Price: ৳{originalPrice.toFixed(2)}
-                            </p>
-
-                            <p>
-                                Discount: {discount}%
-                            </p>
-
-                            <h2>
-                                Discount Price: ৳{discountPrice.toFixed(2)}
-                            </h2>
+                            <p>Original Price: ৳{originalPrice.toFixed(2)}</p>
+                            <p>Discount: {discount}%</p>
+                            <h2>Discount Price: ৳{discountPrice.toFixed(2)}</h2>
                         </div>
                     )}
 
@@ -296,15 +297,11 @@ function AddDiscountProduct({ onBack }) {
                 </form>
 
                 {message && (
-                    <div className="success-message">
-                        {message}
-                    </div>
+                    <div className="success-message">{message}</div>
                 )}
 
                 {error && (
-                    <div className="error-message">
-                        {error}
-                    </div>
+                    <div className="error-message">{error}</div>
                 )}
             </div>
         </div>

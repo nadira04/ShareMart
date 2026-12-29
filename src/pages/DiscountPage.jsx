@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-function DiscountPage({ onProductClick }) {
+function DiscountPage({ onProductClick, onAddToCart }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -65,6 +65,22 @@ function DiscountPage({ onProductClick }) {
         (product) =>
             new Date(product.expiryDate).getTime() > now
     );
+
+    const handleAddToCart = (event, product) => {
+        event.stopPropagation();
+
+        if (!product.stockQuantity || product.stockQuantity < 1) {
+            return;
+        }
+
+        if (new Date(product.expiryDate).getTime() <= Date.now()) {
+            return;
+        }
+
+        if (onAddToCart) {
+            onAddToCart(product);
+        }
+    };
 
     if (loading) {
         return <div>Loading discount products...</div>;
@@ -156,6 +172,23 @@ function DiscountPage({ onProductClick }) {
                                             Seller: {product.seller.name}
                                         </p>
                                     )}
+
+                                    <button
+                                        type="button"
+                                        className="add-to-cart-btn"
+                                        disabled={
+                                            !product.stockQuantity ||
+                                            product.stockQuantity < 1
+                                        }
+                                        onClick={(event) =>
+                                            handleAddToCart(event, product)
+                                        }
+                                    >
+                                        {!product.stockQuantity ||
+                                            product.stockQuantity < 1
+                                            ? "Out of Stock"
+                                            : "Add to Cart"}
+                                    </button>
                                 </div>
                             </div>
                         ))}
