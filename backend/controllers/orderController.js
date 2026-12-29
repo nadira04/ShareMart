@@ -544,6 +544,23 @@ const updateSellerOrderItemStatus = async (req, res) => {
 
         item.status = status;
 
+        // COD PAYMENT STATUS UPDATE
+        if (order.paymentMethod === "COD") {
+            const allItemsCompleted = order.items.every(
+                (orderItem) =>
+                    orderItem.status === "Delivered" ||
+                    orderItem.status === "Cancelled"
+            );
+
+            const hasDeliveredItem = order.items.some(
+                (orderItem) => orderItem.status === "Delivered"
+            );
+
+            if (allItemsCompleted && hasDeliveredItem) {
+                order.paymentStatus = "Paid";
+            }
+        }
+
         // পুরো order-এর overall status calculate
         const itemStatuses = order.items.map((orderItem) => orderItem.status);
 
@@ -708,6 +725,100 @@ const getSellerAnalytics = async (req, res) => {
         });
     }
 };
+// =====================================
+// SELLER: VERIFY MANUAL PAYMENT
+// =====================================
+const verifyManualPayment = async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const sellerId = req.user.userId;
+
+        if (!mongoose.Types.ObjectId.isValid(orderId)) {
+            return res.status(400).json({
+                message: "Invalid order ID.",
+            });
+        }
+
+        const order = await Order.findOne({
+            _id: orderId,
+            items: {
+                $elemMatch: {
+                    seller: sellerId,
+                },
+            },
+        });
+
+        if (!order) {
+            return res.status(404).json({
+                message: "Order not found or not your order.",
+            });
+        }
+
+        if (!["BKASH", "NAGAD"].includes(order.paymentMethod)) {
+            return res.status(400).json({
+                message: "This order does not use manual payment.",
+            });
+        }
+
+        // Do not let one seller verify a payment
+        // belonging to a multi-seller order.
+        const activeItems = order.items.filter(
+            (item) => item.status !== "Cancelled"
+        );
+
+        const allItemsBelongToSeller = activeItems.every(
+            (item) => String(item.seller) === String(sellerId)
+        );
+
+        if (!allItemsBelongToSeller) {
+            return res.status(403).json({
+                message: "This order contains products from another seller.",
+            });
+        }
+
+        if (!order.manualPayment?.transactionId) {
+            return res.status(400).json({
+                message: "Transaction information not found.",
+            });
+        }
+
+        if (order.paymentStatus === "Paid") {
+            return res.status(400).json({
+                message: "Payment is already verified.",
+            });
+        }
+
+        if (order.paymentStatus !== "Pending") {
+            return res.status(400).json({
+                message: "This payment cannot be verified.",
+            });
+        }
+
+        /*
+          IMPORTANT:
+          Seller must first check the transaction in their
+          bKash/Nagad account and confirm the received amount.
+          Only then should this endpoint be called.
+        */
+
+        order.manualPayment.verified = true;
+        order.paymentStatus = "Paid";
+
+        await order.save();
+
+        return res.status(200).json({
+            message: "Payment verified successfully.",
+            order,
+        });
+
+    } catch (error) {
+        console.error("SELLER PAYMENT VERIFICATION ERROR:", error);
+
+        return res.status(500).json({
+            message: "Failed to verify payment.",
+        });
+    }
+};
 module.exports = {
     createDiscountOrder,
     createProductOrder,
@@ -717,4 +828,6 @@ module.exports = {
     getSellerOrders,
     updateSellerOrderItemStatus,
     getSellerAnalytics,
+
+    verifyManualPayment,
 };

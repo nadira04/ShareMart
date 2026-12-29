@@ -48,10 +48,13 @@ function DynamicDashboard({
     const [stockInputs, setStockInputs] = useState({});
 
     // SELLER CUSTOMER ORDER STATES
+    const [verifyingPayment, setVerifyingPayment] = useState("");
     const [sellerOrders, setSellerOrders] = useState([]);
     const [loadingSellerOrders, setLoadingSellerOrders] = useState(false);
     const [sellerOrderError, setSellerOrderError] = useState("");
     const [updatingItem, setUpdatingItem] = useState("");
+    const [showVerifyPopup, setShowVerifyPopup] = useState(false);
+    const [selectedVerifyOrder, setSelectedVerifyOrder] = useState(null);
 
     // SELLER ANALYTICS STATES
     const [sellerAnalytics, setSellerAnalytics] = useState({
@@ -442,15 +445,13 @@ function DynamicDashboard({
     // =====================================
     // SELLER: UPDATE ORDER ITEM STATUS
     // =====================================
-    const handleSellerOrderStatus = async (
-        orderId,
-        itemId,
-        status
-    ) => {
-        const updateKey = `${orderId}-${itemId}`;
+    const handleVerifyPayment = async () => {
+        if (!selectedVerifyOrder) return;
+
+        const orderId = selectedVerifyOrder;
 
         try {
-            setUpdatingItem(updateKey);
+            setVerifyingPayment(orderId);
             setSellerOrderError("");
             setMessage("");
 
@@ -461,38 +462,36 @@ function DynamicDashboard({
             }
 
             const response = await fetch(
-                `${API}/orders/${orderId}/items/${itemId}/status`,
+                `${API}/orders/${orderId}/verify-manual-payment`,
                 {
                     method: "PATCH",
                     headers: {
-                        "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
                     },
-                    body: JSON.stringify({ status }),
                 }
             );
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(
-                    data.message || "Order status update failed."
-                );
+                throw new Error(data.message || "Payment verification failed.");
             }
 
-            setMessage("Order status updated successfully!");
+            setMessage("Payment verified successfully!");
+            setShowVerifyPopup(false);
+            setSelectedVerifyOrder(null);
 
             await Promise.all([
                 getSellerOrders(),
                 getSellerAnalytics(),
             ]);
+
         } catch (err) {
             setSellerOrderError(err.message);
         } finally {
-            setUpdatingItem("");
+            setVerifyingPayment("");
         }
     };
-
     // =====================================
     // LOAD DASHBOARD DATA
     // =====================================
@@ -985,194 +984,214 @@ function DynamicDashboard({
                 {/* ================================= */}
                 {/* SELLER: CUSTOMER ORDERS */}
                 {/* ================================= */}
-                {isSeller && (
-                    <div className="dashboard-section">
-                        <div className="section-header">
+
+                {sellerOrders.map((order) => (
+                    <div
+                        className="order-card"
+                        key={order._id}
+                        style={{
+                            background: "#faf8f6",
+                            border: "1px solid #e7e1dc",
+                            borderRadius: "14px",
+                            padding: "20px",
+                            marginBottom: "24px",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+                        }}
+                    >
+                        {/* ORDER HEADER */}
+                        <div className="order-card-header">
                             <div>
-                                <h2>Customer Orders</h2>
+                                <h3>Order #{order.orderNumber}</h3>
                                 <p>
-                                    Manage orders placed for your products.
+                                    {new Date(order.createdAt).toLocaleDateString()}
                                 </p>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={getSellerOrders}
-                                disabled={loadingSellerOrders}
-                            >
-                                <RefreshCw size={16} />
-                                {loadingSellerOrders ? "Loading..." : "Refresh"}
-                            </button>
+                            <span className="order-status">
+                                {order.overallStatus}
+                            </span>
                         </div>
 
-                        {sellerOrderError && (
-                            <div className="dashboard-api-error">
-                                {sellerOrderError}
-                            </div>
-                        )}
+                        {/* CUSTOMER INFORMATION */}
+                        <div
+                            style={{
+                                background: "#ffffff",
+                                padding: "15px",
+                                borderRadius: "10px",
+                                margin: "15px 0",
+                                border: "1px solid #eee",
+                            }}
+                        >
+                            <h4>Customer Information</h4>
+                            <p>Name: {order.customer?.name || "N/A"}</p>
+                            <p>Email: {order.customer?.email || "N/A"}</p>
+                            <p>Phone: {order.customer?.phone || "N/A"}</p>
+                            <p>Address: {order.customer?.address || "N/A"}</p>
+                            <p>Payment: {order.paymentMethod}</p>
+                            <p>Payment Status: {order.paymentStatus}</p>
+                            {["BKASH", "NAGAD"].includes(order.paymentMethod) && (
+                                <div
+                                    style={{
+                                        marginTop: "15px",
+                                        padding: "15px",
+                                        background: "#fff7ed",
+                                        border: "1px solid #fed7aa",
+                                        borderRadius: "10px",
+                                    }}
+                                >
+                                    <h4>Manual Payment Details</h4>
 
-                        {loadingSellerOrders ? (
-                            <p>Loading customer orders...</p>
-                        ) : sellerOrders.length === 0 ? (
-                            <div className="empty-dashboard">
-                                <ClipboardList size={40} />
-                                <h3>No Customer Orders Yet</h3>
-                                <p>
-                                    Your customer orders will appear here.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="orders-list">
-                                {sellerOrders.map((order) => (
+                                    <p>
+                                        Payment Method: {order.paymentMethod}
+                                    </p>
+
+                                    <p>
+                                        Sender Number:{" "}
+                                        {order.manualPayment?.senderNumber || "N/A"}
+                                    </p>
+
+                                    <p>
+                                        Transaction ID:{" "}
+                                        {order.manualPayment?.transactionId || "N/A"}
+                                    </p>
+
+                                    <p>
+                                        Amount to Receive:{" "}
+                                        {formatMoney(order.totalAmount)}
+                                    </p>
+
+                                    <p>
+                                        Verification Status:{" "}
+                                        <strong>
+                                            {order.manualPayment?.verified
+                                                ? "Verified"
+                                                : "Pending Verification"}
+                                        </strong>
+                                    </p>
+
+                                    {order.paymentStatus === "Pending" && (
+                                        <button
+                                            onClick={() => {
+                                                setSelectedVerifyOrder(order._id);
+                                                setShowVerifyPopup(true);
+                                            }}
+                                            disabled={verifyingPayment === order._id}
+                                            className="px-4 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
+                                        >
+                                            Verify Payment
+                                        </button>
+                                    )}
+
+                                    {order.paymentStatus === "Paid" && (
+                                        <strong style={{ color: "#15803d" }}>
+                                            ✓ Payment Verified
+                                        </strong>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* ORDER PRODUCTS */}
+                        <div className="seller-order-products">
+                            {order.items?.map((item) => {
+                                const updateKey = `${order._id}-${item._id}`;
+                                const currentIndex = statusSteps.indexOf(item.status);
+
+                                return (
                                     <div
-                                        className="order-card"
-                                        key={order._id}
+                                        key={item._id}
+                                        className="seller-order-product"
                                     >
-                                        <div className="order-card-header">
-                                            <div>
-                                                <h3>
-                                                    Order #{order.orderNumber}
-                                                </h3>
+                                        {/* LEFT: PRODUCT IMAGE */}
+                                        <div className="seller-product-left">
+                                            {item.productImage ? (
+                                                <img
+                                                    src={item.productImage}
+                                                    alt={item.productName}
+                                                />
+                                            ) : (
+                                                <div className="seller-no-image">
+                                                    No Image
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* RIGHT: PRODUCT INFORMATION */}
+                                        <div className="seller-product-right">
+                                            <div className="seller-product-details">
+                                                <h4>{item.productName}</h4>
+
                                                 <p>
-                                                    {new Date(
-                                                        order.createdAt
-                                                    ).toLocaleDateString()}
+                                                    Quantity: {item.quantity}
+                                                </p>
+
+                                                <p>
+                                                    Unit Price: {formatMoney(item.unitPrice)}
+                                                </p>
+
+                                                <p>
+                                                    Subtotal: {formatMoney(item.subtotal)}
+                                                </p>
+
+                                                <p>
+                                                    Current Status:
+                                                    <strong> {item.status}</strong>
                                                 </p>
                                             </div>
 
-                                            <span className="order-status">
-                                                {order.overallStatus}
-                                            </span>
-                                        </div>
+                                            {/* STATUS UPDATE */}
+                                            <div className="seller-status-update">
+                                                <label>Update Order Status</label>
 
-                                        <div className="order-card-footer">
-                                            <div>
-                                                <h4>Customer Information</h4>
-                                                <p>
-                                                    Name: {order.customer?.name || "N/A"}
-                                                </p>
-                                                <p>
-                                                    Email: {order.customer?.email || "N/A"}
-                                                </p>
-                                                <p>
-                                                    Phone: {order.customer?.phone || "N/A"}
-                                                </p>
-                                                <p>
-                                                    Address: {order.customer?.address || "N/A"}
-                                                </p>
-                                                <p>
-                                                    Payment: {order.paymentMethod}
-                                                </p>
-                                                <p>
-                                                    Payment Status: {order.paymentStatus}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="order-items">
-                                            {order.items?.map((item) => {
-                                                const updateKey = `${order._id}-${item._id}`;
-                                                const currentIndex = statusSteps.indexOf(item.status);
-
-                                                return (
-                                                    <div
-                                                        className="order-item"
-                                                        key={item._id}
+                                                {item.status === "Cancelled" ||
+                                                    item.status === "Delivered" ? (
+                                                    <strong className="seller-final-status">
+                                                        {item.status}
+                                                    </strong>
+                                                ) : (
+                                                    <select
+                                                        value={item.status}
+                                                        disabled={
+                                                            updatingItem === updateKey
+                                                        }
+                                                        onChange={(e) =>
+                                                            handleSellerOrderStatus(
+                                                                order._id,
+                                                                item._id,
+                                                                e.target.value
+                                                            )
+                                                        }
                                                     >
-                                                        <div className="order-item-info">
-                                                            {item.productImage && (
-                                                                <img
-                                                                    src={item.productImage}
-                                                                    alt={item.productName}
-                                                                />
-                                                            )}
-
-                                                            <div>
-                                                                <h4>
-                                                                    {item.productName}
-                                                                </h4>
-                                                                <p>
-                                                                    Quantity: {item.quantity}
-                                                                </p>
-                                                                <p>
-                                                                    Unit Price: {formatMoney(item.unitPrice)}
-                                                                </p>
-                                                                <p>
-                                                                    Subtotal: {formatMoney(item.subtotal)}
-                                                                </p>
-                                                                <p>
-                                                                    Status:{" "}
-                                                                    <strong>
-                                                                        {item.status}
-                                                                    </strong>
-                                                                </p>
-                                                            </div>
-                                                        </div>
-
-                                                        <div
-                                                            style={{
-                                                                display: "flex",
-                                                                flexDirection: "column",
-                                                                gap: "8px",
-                                                                minWidth: "150px",
-                                                            }}
-                                                        >
-                                                            {item.status === "Cancelled" ||
-                                                                item.status === "Delivered" ? (
-                                                                <strong>
-                                                                    {item.status}
-                                                                </strong>
-                                                            ) : (
-                                                                <select
-                                                                    value={item.status}
+                                                        {statusSteps.map(
+                                                            (status, index) => (
+                                                                <option
+                                                                    key={status}
+                                                                    value={status}
                                                                     disabled={
-                                                                        updatingItem === updateKey
+                                                                        index === 0 ||
+                                                                        index < currentIndex ||
+                                                                        index > currentIndex + 1
                                                                     }
-                                                                    onChange={(e) =>
-                                                                        handleSellerOrderStatus(
-                                                                            order._id,
-                                                                            item._id,
-                                                                            e.target.value
-                                                                        )
-                                                                    }
-                                                                    style={{
-                                                                        padding: "10px",
-                                                                        border: "1px solid #ddd",
-                                                                        borderRadius: "6px",
-                                                                    }}
                                                                 >
-                                                                    {statusSteps.map((status, index) => (
-                                                                        <option
-                                                                            key={status}
-                                                                            value={status}
-                                                                            disabled={
-                                                                                index === 0 ||
-                                                                                index < currentIndex ||
-                                                                                index > currentIndex + 1
-                                                                            }
-                                                                        >
-                                                                            {status}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            )}
+                                                                    {status}
+                                                                </option>
+                                                            )
+                                                        )}
+                                                    </select>
+                                                )}
 
-                                                            {updatingItem === updateKey && (
-                                                                <small>
-                                                                    Updating...
-                                                                </small>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
+                                                {updatingItem === updateKey && (
+                                                    <small>Updating...</small>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
-                        )}
+                                );
+                            })}
+                        </div>
                     </div>
-                )}
+                ))}
+
 
                 {/* ================================= */}
                 {/* SELLER: SALES ANALYTICS */}
@@ -1859,6 +1878,133 @@ function DynamicDashboard({
                 )}
 
             </div>
+            {showVerifyPopup && (
+                <div
+                    style={{
+                        position: "fixed",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: "100%",
+                        backgroundColor: "rgba(0, 0, 0, 0.55)",
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        zIndex: 999999,
+                        padding: "20px",
+                        boxSizing: "border-box",
+                    }}
+                >
+                    <div
+                        style={{
+                            backgroundColor: "#ffffff",
+                            width: "100%",
+                            maxWidth: "430px",
+                            padding: "30px",
+                            borderRadius: "18px",
+                            textAlign: "center",
+                            boxShadow: "0 15px 40px rgba(0,0,0,0.2)",
+                            boxSizing: "border-box",
+                        }}
+                    >
+                        <div
+                            style={{
+                                width: "65px",
+                                height: "65px",
+                                borderRadius: "50%",
+                                backgroundColor: "#f3e8ff",
+                                color: "#7c3aed",
+                                fontSize: "32px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                margin: "0 auto 18px",
+                            }}
+                        >
+                            ৳
+                        </div>
+
+                        <h2
+                            style={{
+                                fontSize: "23px",
+                                fontWeight: "700",
+                                color: "#222",
+                                marginBottom: "12px",
+                            }}
+                        >
+                            Confirm Payment
+                        </h2>
+
+                        <p
+                            style={{
+                                color: "#666",
+                                fontSize: "15px",
+                                lineHeight: "1.6",
+                            }}
+                        >
+                            Have you checked your bKash/Nagad account and confirmed
+                            that the full payment has been received?
+                        </p>
+
+                        <p
+                            style={{
+                                color: "#dc2626",
+                                fontSize: "13px",
+                                marginTop: "12px",
+                            }}
+                        >
+                            Please verify the actual transaction before confirming.
+                        </p>
+
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: "12px",
+                                marginTop: "25px",
+                            }}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowVerifyPopup(false);
+                                    setSelectedVerifyOrder(null);
+                                }}
+                                style={{
+                                    flex: 1,
+                                    padding: "12px",
+                                    border: "1px solid #ddd",
+                                    borderRadius: "9px",
+                                    backgroundColor: "#fff",
+                                    color: "#444",
+                                    cursor: "pointer",
+                                    fontWeight: "600",
+                                }}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleVerifyPayment}
+                                disabled={!!verifyingPayment}
+                                style={{
+                                    flex: 1,
+                                    padding: "12px",
+                                    border: "none",
+                                    borderRadius: "9px",
+                                    backgroundColor: "#7c3aed",
+                                    color: "#fff",
+                                    cursor: "pointer",
+                                    fontWeight: "600",
+                                    opacity: verifyingPayment ? 0.6 : 1,
+                                }}
+                            >
+                                {verifyingPayment ? "Verifying..." : "Confirm Payment"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

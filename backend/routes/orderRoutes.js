@@ -9,6 +9,7 @@ const {
     getSellerOrders,
     updateSellerOrderItemStatus,
     getSellerAnalytics,
+    verifyManualPayment,
 } = require("../controllers/orderController");
 
 const {
@@ -64,5 +65,10 @@ router.patch(
     authMiddleware,
     cancelMyOrder
 );
-
+// Seller Verify Manual Payment
+router.patch(
+    "/:orderId/verify-manual-payment",
+    authMiddleware,
+    verifyManualPayment
+);
 module.exports = router;

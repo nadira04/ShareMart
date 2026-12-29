@@ -159,9 +159,7 @@ function Marketplace({
                     </div>
                 ) : (
                     <>
-                        <p className="marketplace-result-count">
-                            Showing {filteredProducts.length} products
-                        </p>
+
 
                         <div className="product-grid">
 

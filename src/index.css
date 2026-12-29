@@ -1987,3 +1987,140 @@ footer {
     padding: 19px;
   }
 }
+
+/* SELLER ORDER PRODUCT LAYOUT */
+
+.seller-order-products {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.seller-order-product {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e9e5e1;
+  border-radius: 12px;
+  transition: 0.2s ease;
+}
+
+.seller-order-product:hover {
+  border-color: #c9b8a8;
+}
+
+/* LEFT PRODUCT IMAGE */
+
+.seller-product-left {
+  flex-shrink: 0;
+}
+
+.seller-product-left img,
+.seller-no-image {
+  width: 125px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.seller-no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1eeeb;
+  color: #777;
+  font-size: 13px;
+}
+
+/* RIGHT PRODUCT INFORMATION */
+
+.seller-product-right {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.seller-product-details h4 {
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+
+.seller-product-details p {
+  margin: 6px 0;
+  color: #666;
+  font-size: 14px;
+}
+
+/* STATUS UPDATE - DISTINCT COLOR */
+
+.seller-status-update {
+  min-width: 190px;
+  padding: 15px;
+  background: #fff4e5;
+  border: 1px solid #f2d4a8;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seller-status-update label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #92550c;
+}
+
+.seller-status-update select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #e4b76e;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #92550c;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.seller-status-update select:focus {
+  border-color: #c47b22;
+}
+
+.seller-status-update select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.seller-final-status {
+  color: #92550c;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .seller-order-product {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .seller-product-left img,
+  .seller-no-image {
+    width: 100%;
+    height: 180px;
+  }
+
+  .seller-product-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .seller-status-update {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
