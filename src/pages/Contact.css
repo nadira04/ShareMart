@@ -17,7 +17,7 @@
 
 .contact-heading>span,
 .contact-small-title {
-    color: #2f7d3c;
+    color: #000000;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 2px;
@@ -31,7 +31,7 @@
 }
 
 .contact-heading h1 strong {
-    color: #2f7d3c;
+    color: #000000;
 }
 
 .contact-heading p {
@@ -51,13 +51,13 @@
 }
 
 .contact-info {
-    background: #216b35;
+    background: #000000;
     color: white;
     padding: 42px 35px;
 }
 
 .contact-small-title {
-    color: #b9e6c0;
+    color: #fafafa;
 }
 
 .contact-info h2 {
@@ -171,7 +171,7 @@
 
 .contact-field input:focus,
 .contact-field textarea:focus {
-    border-color: #2f7d3c;
+    border-color: #000000;
     background: white;
     box-shadow: 0 0 0 3px rgba(47, 125, 60, 0.09);
 }
@@ -186,7 +186,7 @@
     padding: 15px;
     border: none;
     border-radius: 9px;
-    background: #2f7d3c;
+    background: #000000;
     color: white;
     font-size: 14px;
     font-weight: 700;

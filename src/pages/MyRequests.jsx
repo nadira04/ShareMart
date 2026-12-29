@@ -114,7 +114,7 @@ function MyRequests({ onBack }) {
                             padding: "10px 14px",
                             border: "none",
                             borderRadius: "8px",
-                            background: "#2f7d3c",
+                            background: "#000000",
                             color: "#fff",
                             cursor: "pointer",
                             display: "flex",
@@ -200,7 +200,7 @@ function MyRequests({ onBack }) {
                                         justifyContent: "center",
                                         alignItems: "center"
                                     }}>
-                                        <Package size={42} color="#2f7d3c" />
+                                        <Package size={42} color="#000000" />
                                     </div>
                                 )}
 

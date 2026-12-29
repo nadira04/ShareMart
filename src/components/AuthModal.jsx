@@ -216,7 +216,7 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
 
               <span
                 style={{
-                  color: "#2f7d3c",
+                  color: "#000000",
                   cursor: "pointer",
                   fontWeight: 600,
                 }}
@@ -231,7 +231,7 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
 
               <span
                 style={{
-                  color: "#2f7d3c",
+                  color: "#000000",
                   cursor: "pointer",
                   fontWeight: 600,
                 }}

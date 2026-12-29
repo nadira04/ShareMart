@@ -29,13 +29,13 @@
 }
 
 .dashboard-logo span span {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .logo-icon {
   width: 38px;
   height: 38px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   border-radius: 10px;
   display: flex;
@@ -67,12 +67,12 @@
 
 .sidebar-item:hover {
   background: #f0f7f1;
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .sidebar-item.active {
   background: #e8f4ea;
-  color: #2f7d3c;
+  color: #000000;
   font-weight: 600;
 }
 
@@ -131,7 +131,7 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   display: flex;
   align-items: center;
@@ -153,7 +153,7 @@
   margin-top: 25px;
   padding: 28px;
   border-radius: 16px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
 }
 
@@ -189,7 +189,7 @@
   height: 48px;
   border-radius: 12px;
   background: #e8f4ea;
-  color: #2f7d3c;
+  color: #000000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,7 +229,7 @@
 .section-header button {
   border: none;
   background: transparent;
-  color: #2f7d3c;
+  color: #000000;
   font-weight: 600;
   cursor: pointer;
 }
@@ -241,7 +241,7 @@
 }
 
 .empty-dashboard svg {
-  color: #2f7d3c;
+  color: #000000;
   margin-bottom: 10px;
 }
 
@@ -255,7 +255,7 @@
   padding: 14px;
   border-radius: 10px;
   background: #e8f4ea;
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .dashboard-api-error {
@@ -315,17 +315,17 @@
 }
 
 .user-actions>div label:hover {
-  border-color: #2f7d3c;
+  border-color: #000000;
   background: #eef7f0;
 }
 
 .user-actions>div label:has(input:checked) {
   background: #e8f5eb;
-  border-color: #2f7d3c;
+  border-color: #000000;
 }
 
 .user-actions>div label input {
-  accent-color: #2f7d3c;
+  accent-color: #000000;
   cursor: pointer;
 }
 
@@ -364,20 +364,20 @@
 }
 
 .user-actions>div label:hover {
-  border-color: #2f7d3c;
+  border-color: #000000;
   background: #eef7f0;
 }
 
 .user-actions>div label:has(input:checked) {
   background: #eaf6ed;
-  border-color: #2f7d3c;
+  border-color: #000000;
 }
 
 .user-actions>div label input {
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: #2f7d3c;
+  accent-color: #000000;
   cursor: pointer;
 }
 
@@ -394,7 +394,7 @@
   margin: 0 !important;
   border: none;
   border-radius: 7px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   font-size: 12px !important;
   font-weight: 600;
@@ -449,7 +449,7 @@
   padding: 4px 9px;
   border-radius: 6px;
   background: #eef7f0;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 11px;
   font-weight: 600;
 }
@@ -506,12 +506,12 @@
 }
 
 .overview-grid button:hover {
-  border-color: #2f7d3c;
+  border-color: #000000;
   transform: translateY(-2px);
 }
 
 .overview-grid button svg {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .overview-grid button strong {
@@ -565,7 +565,7 @@
   padding: 4px 9px;
   border-radius: 6px;
   background: #eef7f0;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 11px;
   font-weight: 600;
 }
@@ -600,7 +600,7 @@
 }
 
 .role-checkbox:hover {
-  border-color: #2f7d3c;
+  border-color: #000000;
   background: #eef7f0;
 }
 
@@ -608,7 +608,7 @@
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: #2f7d3c;
+  accent-color: #000000;
 }
 
 .role-checkbox span {
@@ -620,7 +620,7 @@
   border: none;
   padding: 7px 12px;
   border-radius: 7px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   font-size: 12px;
   font-weight: 600;
@@ -717,7 +717,7 @@
 }
 
 .permission-title svg {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .permission-checkbox-grid {
@@ -738,13 +738,13 @@
 }
 
 .permission-checkbox:hover {
-  border-color: #2f7d3c;
+  border-color: #000000;
   background: #eef7f0;
 }
 
 .permission-checkbox input {
   margin-top: 2px;
-  accent-color: #2f7d3c;
+  accent-color: #000000;
 }
 
 .permission-checkbox div {
@@ -781,7 +781,7 @@
   border: none;
   padding: 8px 14px;
   border-radius: 7px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   font-size: 12px;
   font-weight: 600;
@@ -956,7 +956,7 @@
 }
 
 .approve-product-btn {
-  background: #2f7d3c;
+  background: #000000;
 }
 
 .reject-product-btn {
@@ -1071,17 +1071,17 @@
 
 .donation-categories button {
   padding: 10px 18px;
-  border: 1px solid #2f7d3c;
+  border: 1px solid #000000;
   border-radius: 24px;
   background: #fff;
-  color: #2f7d3c;
+  color: #000000;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .donation-categories button.active,
 .donation-categories button:hover {
-  background: #2f7d3c;
+  background: #000000;
   color: #fff;
 }
 
@@ -1120,7 +1120,7 @@
   padding: 5px 12px;
   border-radius: 20px;
   background: #e8f5e9;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 13px;
 }
 
@@ -1163,7 +1163,7 @@
   padding: 11px;
   border: none;
   border-radius: 8px;
-  background: #2f7d3c;
+  background: #000000;
   color: #fff;
   cursor: pointer;
 }
@@ -1298,7 +1298,7 @@
   padding: 5px 9px;
   border-radius: 6px;
   background: #edf7ef;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 12px;
   font-weight: 600;
 }
@@ -1316,7 +1316,7 @@
   gap: 10px;
   padding: 9px 12px;
   background: #edf7ef;
-  color: #2f7d3c;
+  color: #000000;
   border: 1px solid #cde5d1;
   border-radius: 7px;
   font-size: 12px;
@@ -1339,7 +1339,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 14px;
 }
 
@@ -1369,7 +1369,7 @@
 
 .permission-checkbox input {
   margin-top: 3px;
-  accent-color: #2f7d3c;
+  accent-color: #000000;
   cursor: pointer;
 }
 
@@ -1450,7 +1450,7 @@
   align-items: center;
   justify-content: center;
   background: #eaf5ec;
-  color: #2f7d3c;
+  color: #000000;
   border-radius: 12px;
   flex-shrink: 0;
 }
@@ -1508,7 +1508,7 @@
 
 .permission-form-fields input:focus,
 .permission-form-fields textarea:focus {
-  border-color: #2f7d3c;
+  border-color: #000000;
   box-shadow: 0 0 0 3px rgba(47, 125, 60, 0.1);
 }
 
@@ -1540,7 +1540,7 @@
 }
 
 .create-permission-btn {
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   border: none;
 }
@@ -1578,8 +1578,8 @@
 
 .edit-btn:hover {
   background: #eaf5ec;
-  color: #2f7d3c;
-  border-color: #2f7d3c;
+  color: #000000;
+  border-color: #000000;
 }
 
 @media (max-width: 600px) {
@@ -1653,7 +1653,7 @@
 
 .role-edit-form input:focus,
 .role-edit-form textarea:focus {
-  border-color: #2f7d3c;
+  border-color: #000000;
   box-shadow: 0 0 0 3px rgba(47, 125, 60, 0.1);
 }
 
@@ -1676,7 +1676,7 @@
 
 /* Success Toast */
 .Toastify__toast--success {
-  background: #2f7d3c;
+  background: #000000;
   color: #ffffff;
 }
 
@@ -1697,8 +1697,8 @@
 /* Info Toast */
 .Toastify__toast--info {
   background: #f0fdf4;
-  color: #2f7d3c;
-  border-left: 5px solid #2f7d3c;
+  color: #000000;
+  border-left: 5px solid #000000;
 }
 
 /* Progress Bar */
@@ -1715,7 +1715,7 @@
 }
 
 .Toastify__progress-bar--info {
-  background: #2f7d3c;
+  background: #000000;
 }
 
 /* Contact Messages Admin */
@@ -1738,7 +1738,7 @@
 }
 
 .contact-admin-stats svg {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .contact-admin-stats p {
@@ -1835,13 +1835,13 @@
 }
 
 .contact-view-btn {
-  background: #2f7d3c;
+  background: #000000;
   color: white;
 }
 
 .contact-status-btn {
   background: #eaf3eb;
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .contact-delete-btn {

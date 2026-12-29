@@ -532,7 +532,7 @@ function App() {
         />
 
       ) : showAddProduct ? (
-        <AddProduct />
+        <AddProduct onBack={goToDashboard} />
 
       ) : showAddDiscountProduct ? (
         <AddDiscountProduct onBack={goToDashboard} />

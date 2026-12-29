@@ -145,8 +145,12 @@ function AddDiscountProduct({ onBack }) {
                 </p>
 
                 {onBack && (
-                    <button type="button" onClick={onBack}>
-                        Back to Dashboard
+                    <button
+                        type="button"
+                        className="back-to-dashboard-btn"
+                        onClick={onBack}
+                    >
+                        ← Back to Dashboard
                     </button>
                 )}
 

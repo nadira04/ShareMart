@@ -33,7 +33,7 @@ a {
 
 
 .top-bar {
-  background: #176b35;
+  background: #dc8fae;
   color: white;
   font-size: 13px;
 }
@@ -80,11 +80,11 @@ a {
 }
 
 .logo span span {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .logo-icon {
-  background: #28723a;
+  background: #000000;
   color: white;
   width: 42px;
   height: 42px;
@@ -104,8 +104,8 @@ a {
 }
 
 .nav-links .active {
-  color: #2f7d3c;
-  border-bottom: 2px solid #2f7d3c;
+  color: #000000;
+  border-bottom: 2px solid #000000;
   padding-bottom: 8px;
 }
 
@@ -140,7 +140,7 @@ a {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   width: 16px;
   height: 16px;
@@ -149,8 +149,8 @@ a {
 }
 
 .login-btn {
-  background: #2f7d3c;
-  color: white;
+  background: #ffffff;
+  color: rgb(0, 0, 0);
   padding: 13px 20px;
   border-radius: 10px;
   display: flex;
@@ -178,7 +178,7 @@ a {
 }
 
 .hero-content h1 span {
-  color: #347c3d;
+  color: #0a0a0a;
 }
 
 .hero-content p {
@@ -205,7 +205,7 @@ a {
 }
 
 .primary-btn {
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   border: none;
 }
@@ -230,7 +230,7 @@ a {
 }
 
 .hero-stats svg {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .hero-stats strong,
@@ -290,7 +290,7 @@ a {
   width: 44px;
   height: 44px;
   background: #dff4e2;
-  color: #2f7d3c;
+  color: #000000;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -403,7 +403,7 @@ a {
   border-radius: 50%;
   width: 34px;
   height: 34px;
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .option-image {
@@ -460,7 +460,7 @@ a {
 
 .search-input button {
   border: none;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   padding: 14px 22px;
   display: flex;
@@ -645,7 +645,7 @@ a {
 
 
 footer {
-  background: #162030;
+  background: #000000;
   color: white;
   padding-top: 45px;
 }
@@ -661,7 +661,7 @@ footer {
 }
 
 .footer-brand h2 span {
-  color: #4fa65b;
+  color: #fbfffc;
 }
 
 .footer-brand p {
@@ -828,7 +828,7 @@ footer {
   display: none;
   border: none;
   background: #eef7ef;
-  color: #2f7d3c;
+  color: #000000;
   width: 42px;
   height: 42px;
   border-radius: 10px;
@@ -888,7 +888,7 @@ footer {
 
   .nav-links.mobile-open .active {
     border-bottom: 1px solid #e5e7eb;
-    color: #2f7d3c;
+    color: #000000;
     font-weight: 700;
   }
 
@@ -909,7 +909,7 @@ footer {
     align-items: center;
     gap: 8px;
     border: none;
-    background: #2f7d3c;
+    background: #000000;
     color: white;
     padding: 12px;
     border-radius: 8px;
@@ -986,7 +986,7 @@ footer {
   align-items: center;
   justify-content: center;
   padding: 12px 22px;
-  background-color: #2f7d3c;
+  background-color: #000000;
   color: white;
   text-decoration: none;
   border: none;
@@ -1061,7 +1061,7 @@ footer {
   border: 1px solid #d1e5d3;
   border-radius: 8px;
   background: white;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -1069,7 +1069,7 @@ footer {
 }
 
 .discount-details-page>div>button:first-child:hover {
-  background: #2f7d3c;
+  background: #000000;
   color: white;
 }
 
@@ -1151,7 +1151,7 @@ footer {
   border-radius: 30px;
   background: #e6f4e8;
   padding: 7px 16px;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 13px;
   font-weight: 700;
 }
@@ -1159,7 +1159,7 @@ footer {
 /* Price Styling */
 
 .discount-details-page .text-3xl.font-bold.text-green-700 {
-  color: #2f7d3c;
+  color: #000000;
   font-size: 32px;
   font-weight: 800;
 }
@@ -1229,7 +1229,7 @@ footer {
   margin-top: 20px;
   border: none;
   border-radius: 10px;
-  background: #2f7d3c;
+  background: #000000;
   padding: 16px 20px;
   color: white;
   font-size: 17px;
@@ -1326,7 +1326,7 @@ footer {
 }
 
 .discount-back-btn:hover {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 /* Main Card */
@@ -1417,7 +1417,7 @@ footer {
 }
 
 .discount-current-price {
-  color: #2f7d3c;
+  color: #000000;
   font-size: 30px;
   font-weight: 750;
 }
@@ -1439,7 +1439,7 @@ footer {
 
 .discount-savings {
   margin-top: 9px;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 14px;
   font-weight: 600;
 }
@@ -1535,9 +1535,9 @@ footer {
   width: 100%;
   margin-top: 25px;
   padding: 16px 20px;
-  border: 1px solid #2f7d3c;
+  border: 1px solid #000000;
   border-radius: 6px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   font-size: 16px;
   font-weight: 650;
@@ -1715,7 +1715,7 @@ footer {
 }
 
 .checkout-back-btn:hover {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .checkout-heading {
@@ -1790,7 +1790,7 @@ footer {
 
 .checkout-field input:focus,
 .checkout-field textarea:focus {
-  border-color: #2f7d3c;
+  border-color: #000000;
   box-shadow: 0 0 0 2px rgba(47, 125, 60, 0.08);
 }
 
@@ -1820,12 +1820,12 @@ footer {
 }
 
 .payment-option.selected {
-  border-color: #2f7d3c;
+  border-color: #000000;
   background: #f2f8f2;
 }
 
 .payment-option input {
-  accent-color: #2f7d3c;
+  accent-color: #000000;
 }
 
 .manual-payment-section {
@@ -1838,7 +1838,7 @@ footer {
 
 .manual-payment-section h3 {
   margin-bottom: 8px;
-  color: #2f7d3c;
+  color: #000000;
   font-size: 16px;
   font-weight: 650;
 }
@@ -1885,7 +1885,7 @@ footer {
 }
 
 .checkout-product strong {
-  color: #2f7d3c;
+  color: #000000;
   font-size: 14px;
 }
 
@@ -1939,7 +1939,7 @@ footer {
 }
 
 .checkout-grand-total strong:last-child {
-  color: #2f7d3c;
+  color: #000000;
 }
 
 .place-order-btn {
@@ -1948,7 +1948,7 @@ footer {
   padding: 15px;
   border: none;
   border-radius: 6px;
-  background: #2f7d3c;
+  background: #000000;
   color: white;
   font-size: 15px;
   font-weight: 650;
@@ -2590,4 +2590,116 @@ footer {
   .discount-cart-summary {
     padding: 18px;
   }
+}
+
+/* ================================
+   SHAREMART - ADD TO CART BUTTON
+================================ */
+
+.add-to-cart-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  background: linear-gradient(135deg, #a34f72, #000000);
+  color: #ffffff;
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+
+  cursor: pointer;
+
+  box-shadow: 0 4px 12px rgba(132, 57, 87, 0.16);
+
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.add-to-cart-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #000000, #000000);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(132, 57, 87, 0.25);
+}
+
+.add-to-cart-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.add-to-cart-btn:focus-visible {
+  outline: 3px solid rgba(163, 79, 114, 0.3);
+  outline-offset: 3px;
+}
+
+.add-to-cart-btn:disabled {
+  background: #b8b0b3;
+  color: #ffffff;
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+/* Button inside discount product card */
+.discount-product-card .add-to-cart-btn {
+  margin-top: 12px;
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+  .add-to-cart-btn {
+    min-height: 43px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+}
+
+.back-to-dashboard-btn {
+  display: inline-block;
+  margin: 15px 0 20px;
+  padding: 10px 18px;
+  background: #f3e8e7;
+  color: #743f45;
+  border: 1px solid #d8b9b7;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.back-to-dashboard-btn:hover {
+  background: #743f45;
+  color: white;
+}
+
+.back-to-dashboard-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  margin: 15px 0 20px;
+  background: #f3e8e7;
+  color: #743f45;
+  border: 1px solid #d8b9b7;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.back-to-dashboard-btn:hover {
+  background: #743f45;
+  color: #fff;
+  transform: translateY(-2px);
 }

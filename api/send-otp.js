@@ -54,7 +54,7 @@ export default async function handler(req, res) {
                 <div style="font-family: Arial, sans-serif; padding: 20px;">
                     <h2>ShareMart Email Verification</h2>
                     <p>Your checkout verification code is:</p>
-                    <h1 style="letter-spacing: 6px; color: #2f7d3c;">
+                    <h1 style="letter-spacing: 6px; color: #000000;">
                         ${otp}
                     </h1>
                     <p>This code will expire in 5 minutes.</p>

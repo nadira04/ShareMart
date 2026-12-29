@@ -1096,9 +1096,7 @@ const updateSellerOrderItemStatus = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER: SALES ANALYTICS
-// =====================================
+
 const getSellerAnalytics = async (req, res) => {
     try {
         const sellerId = new mongoose.Types.ObjectId(req.user.userId);
@@ -1112,12 +1110,7 @@ const getSellerAnalytics = async (req, res) => {
                     $or: [
                         {
                             paymentMethod: {
-                                $in: [
-                                    "SSLCOMMERZ",
-                                    "BKASH",
-                                    "NAGAD",
-                                    "DIRECT",
-                                ],
+                                $in: ["SSLCOMMERZ", "BKASH", "NAGAD", "DIRECT"],
                             },
                             paymentStatus: "Paid",
                         },
@@ -1134,15 +1127,9 @@ const getSellerAnalytics = async (req, res) => {
                         {
                             $group: {
                                 _id: null,
-                                totalSales: {
-                                    $sum: "$items.subtotal",
-                                },
-                                totalItemsSold: {
-                                    $sum: "$items.quantity",
-                                },
-                                totalOrders: {
-                                    $addToSet: "$_id",
-                                },
+                                totalSales: { $sum: "$items.subtotal" },
+                                totalItemsSold: { $sum: "$items.quantity" },
+                                orderIds: { $addToSet: "$_id" },
                             },
                         },
                         {
@@ -1150,9 +1137,7 @@ const getSellerAnalytics = async (req, res) => {
                                 _id: 0,
                                 totalSales: 1,
                                 totalItemsSold: 1,
-                                totalOrders: {
-                                    $size: "$totalOrders",
-                                },
+                                totalOrders: { $size: "$orderIds" },
                             },
                         },
                     ],
@@ -1174,31 +1159,20 @@ const getSellerAnalytics = async (req, res) => {
                                         },
                                     },
                                 },
-                                revenue: {
-                                    $sum: "$items.subtotal",
-                                },
-                                orders: {
-                                    $addToSet: "$_id",
-                                },
+                                revenue: { $sum: "$items.subtotal" },
+                                orderIds: { $addToSet: "$_id" },
                             },
                         },
                         {
                             $project: {
+                                _id: 0,
                                 year: "$_id.year",
                                 month: "$_id.month",
                                 revenue: 1,
-                                totalOrders: {
-                                    $size: "$orders",
-                                },
-                                _id: 0,
+                                totalOrders: { $size: "$orderIds" },
                             },
                         },
-                        {
-                            $sort: {
-                                year: 1,
-                                month: 1,
-                            },
-                        },
+                        { $sort: { year: 1, month: 1 } },
                     ],
 
                     yearly: [
@@ -1210,27 +1184,49 @@ const getSellerAnalytics = async (req, res) => {
                                         timezone: "Asia/Dhaka",
                                     },
                                 },
-                                revenue: {
-                                    $sum: "$items.subtotal",
-                                },
-                                orders: {
-                                    $addToSet: "$_id",
-                                },
+                                revenue: { $sum: "$items.subtotal" },
+                                orderIds: { $addToSet: "$_id" },
                             },
                         },
                         {
                             $project: {
+                                _id: 0,
                                 year: "$_id",
                                 revenue: 1,
-                                totalOrders: {
-                                    $size: "$orders",
-                                },
-                                _id: 0,
+                                totalOrders: { $size: "$orderIds" },
                             },
                         },
+                        { $sort: { year: 1 } },
+                    ],
+
+                    orders: [
                         {
-                            $sort: {
-                                year: 1,
+                            $group: {
+                                _id: "$_id",
+                                orderNumber: { $first: "$orderNumber" },
+                                createdAt: { $first: "$createdAt" },
+                                customer: { $first: "$customer" },
+                                paymentMethod: { $first: "$paymentMethod" },
+                                paymentStatus: { $first: "$paymentStatus" },
+                                overallStatus: { $first: "$overallStatus" },
+                                sellerItems: { $push: "$items" },
+                                sellerTotal: {
+                                    $sum: "$items.subtotal"
+                                },
+                            },
+                        },
+                        { $sort: { createdAt: -1 } },
+                        {
+                            $project: {
+                                _id: 1,
+                                orderNumber: 1,
+                                createdAt: 1,
+                                customer: 1,
+                                paymentMethod: 1,
+                                paymentStatus: 1,
+                                overallStatus: 1,
+                                sellerItems: 1,
+                                sellerTotal: 1,
                             },
                         },
                     ],
@@ -1248,6 +1244,7 @@ const getSellerAnalytics = async (req, res) => {
             },
             monthly: result.monthly || [],
             yearly: result.yearly || [],
+            orders: result.orders || [],
         });
 
     } catch (error) {
@@ -1258,6 +1255,7 @@ const getSellerAnalytics = async (req, res) => {
         });
     }
 };
+
 
 // =====================================
 // SELLER: VERIFY MANUAL PAYMENT

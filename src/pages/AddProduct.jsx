@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-function AddProduct() {
+function AddProduct({ onBack }) {
     const [formData, setFormData] = useState({
         name: "",
         description: "",
@@ -101,6 +101,15 @@ function AddProduct() {
                 <p>
                     Sell your used products on ShareMart Marketplace.
                 </p>
+                {onBack && (
+                    <button
+                        type="button"
+                        className="back-to-dashboard-btn"
+                        onClick={onBack}
+                    >
+                        ← Back to Dashboard
+                    </button>
+                )}
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">

@@ -563,7 +563,7 @@ const modalStyles = {
     },
 
     title: {
-        color: "#2f7d3c",
+        color: "#000000",
         marginBottom: "8px",
         fontSize: "24px",
     },
@@ -636,7 +636,7 @@ const modalStyles = {
         marginTop: "15px",
         border: "none",
         borderRadius: "7px",
-        backgroundColor: "#2f7d3c",
+        backgroundColor: "#000000",
         color: "#fff",
         fontWeight: "600",
         fontSize: "15px",

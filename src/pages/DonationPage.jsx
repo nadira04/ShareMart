@@ -149,7 +149,7 @@ function DonationPage() {
 
                 {/* Heading */}
                 <div className="donation-heading">
-                    <Heart size={38} color="#2f7d3c" />
+                    <Heart size={38} color="#000000" />
 
                     <h1>Donated Items</h1>
 

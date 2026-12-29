@@ -13,7 +13,7 @@
     display: inline-block;
     border: none;
     background: transparent;
-    color: #2f7d3c;
+    color: #000000;
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
@@ -74,7 +74,7 @@
 .details-category {
     display: inline-block;
     background: #e9f5eb;
-    color: #2f7d3c;
+    color: #000000;
     padding: 6px 14px;
     border-radius: 20px;
     font-size: 13px;
@@ -91,7 +91,7 @@
 
 .details-price {
     font-size: 27px;
-    color: #2f7d3c;
+    color: #000000;
     margin: 0 0 20px;
     font-weight: 700;
 }
@@ -156,7 +156,7 @@
 /* Order Now */
 
 .order-now-btn {
-    background: #2f7d3c;
+    background: #000000;
     color: #ffffff;
     width: 100%;
     margin-bottom: 12px;
@@ -177,7 +177,7 @@
 /* Call */
 
 .call-seller-btn {
-    background: #2f7d3c;
+    background: #000000;
     color: white;
 }
 
@@ -190,8 +190,8 @@
 
 .email-seller-btn {
     background: #edf5ee;
-    color: #2f7d3c;
-    border: 1px solid #2f7d3c;
+    color: #000000;
+    border: 1px solid #000000;
 }
 
 .email-seller-btn:hover {
@@ -297,7 +297,7 @@
 
 .order-modal input:focus,
 .order-modal textarea:focus {
-    border-color: #2f7d3c;
+    border-color: #000000;
     box-shadow: 0 0 0 2px rgba(47, 125, 60, 0.1);
 }
 
@@ -348,7 +348,7 @@
 }
 
 .order-confirm-btn {
-    background: #2f7d3c;
+    background: #000000;
     color: #ffffff;
 }
 

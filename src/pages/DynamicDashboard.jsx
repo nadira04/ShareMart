@@ -33,39 +33,35 @@ function DynamicDashboard({
 
     const [selectedType, setSelectedType] = useState("");
     const [showCreateOptions, setShowCreateOptions] = useState(false);
-
-    // DROPDOWN STATES
     const [showMyProducts, setShowMyProducts] = useState(false);
     const [showCustomerOrders, setShowCustomerOrders] = useState(false);
     const [showSecondHandOrders, setShowSecondHandOrders] = useState(false);
-
-    // DONOR STATES
     const [donations, setDonations] = useState([]);
     const [loadingDonations, setLoadingDonations] = useState(false);
-
-    // CUSTOMER ORDER HISTORY
     const [myOrders, setMyOrders] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(false);
     const [orderError, setOrderError] = useState("");
-
-    // SELLER PRODUCT STATES
     const [myProducts, setMyProducts] = useState([]);
     const [loadingProducts, setLoadingProducts] = useState(false);
     const [productError, setProductError] = useState("");
     const [stockInputs, setStockInputs] = useState({});
-
-    // SELLER ORDER STATES
     const [verifyingPayment, setVerifyingPayment] = useState("");
     const [sellerOrders, setSellerOrders] = useState([]);
     const [loadingSellerOrders, setLoadingSellerOrders] = useState(false);
     const [sellerOrderError, setSellerOrderError] = useState("");
     const [updatingItem, setUpdatingItem] = useState("");
     const [processingSecondHandOrder, setProcessingSecondHandOrder] = useState("");
+    const [expandedSalesMonth, setExpandedSalesMonth] = useState(null);
+    const [showSalesAnalytics, setShowSalesAnalytics] = useState(false);
+    const [analyticsPeriod, setAnalyticsPeriod] = useState("monthly");
+    const [selectedAnalyticsYear, setSelectedAnalyticsYear] = useState(
+        new Date().getFullYear()
+    );
+
 
     const [showVerifyPopup, setShowVerifyPopup] = useState(false);
     const [selectedVerifyOrder, setSelectedVerifyOrder] = useState(null);
 
-    // SELLER ANALYTICS STATES
     const [sellerAnalytics, setSellerAnalytics] = useState({
         summary: {
             totalSales: 0,
@@ -74,17 +70,15 @@ function DynamicDashboard({
         },
         monthly: [],
         yearly: [],
+        orders: [],
     });
+
 
     const [loadingAnalytics, setLoadingAnalytics] = useState(false);
     const [analyticsError, setAnalyticsError] = useState("");
-
-    // COMMON STATES
     const [processing, setProcessing] = useState("");
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
-
-    // LOAD LOGGED-IN USER
     useEffect(() => {
         try {
             const savedUser = localStorage.getItem("user");
@@ -96,8 +90,6 @@ function DynamicDashboard({
             console.error("Could not read saved user:", err);
         }
     }, []);
-
-    // USER ROLES AND PERMISSIONS
     const permissions = user?.permissions || [];
 
     const userRoles = (user?.roles || []).map((role) =>
@@ -123,9 +115,6 @@ function DynamicDashboard({
         canCreateDiscounts ||
         canCreateDonations;
 
-    // =====================================
-    // DONOR: LOAD DONATIONS
-    // =====================================
     const getDonations = async () => {
         setLoadingDonations(true);
         setError("");
@@ -167,9 +156,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // CUSTOMER: LOAD MY ORDER HISTORY
-    // =====================================
     const getMyOrders = async () => {
         setLoadingOrders(true);
         setOrderError("");
@@ -205,9 +191,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: LOAD MY PRODUCTS
-    // =====================================
     const getMyProducts = async () => {
         setLoadingProducts(true);
         setProductError("");
@@ -257,9 +240,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: UPDATE PRODUCT STOCK
-    // =====================================
     const handleStockUpdate = async (productId) => {
         try {
             setProductError("");
@@ -308,10 +288,41 @@ function DynamicDashboard({
             setProductError(err.message);
         }
     };
+    const analyticsRecords =
+        analyticsPeriod === "monthly"
+            ? sellerAnalytics.monthly
+            : sellerAnalytics.yearly;
 
-    // =====================================
-    // SELLER: ARCHIVE PRODUCT
-    // =====================================
+    const getSellerRevenue = (order) => {
+        return (order.items || [])
+            .filter((item) => item.status !== "Cancelled")
+            .reduce(
+                (total, item) =>
+                    total + Number(item.subtotal || 0),
+                0
+            );
+    };
+
+    const isSaleEligible = (order) => {
+        if (order.paymentMethod === "COD") {
+            return order.items?.some(
+                (item) =>
+                    item.status === "Delivered" &&
+                    order.paymentStatus === "Paid"
+            );
+        }
+
+        return order.paymentStatus === "Paid";
+    };
+
+    const completedSellerSales = sellerOrders.filter(isSaleEligible);
+
+    const maxRevenue = Math.max(
+        ...analyticsRecords.map((record) =>
+            Number(record.revenue || 0)
+        ),
+        1
+    );
     const handleDeleteProduct = async (productId) => {
         const confirmDelete = window.confirm(
             "Are you sure you want to archive this product?"
@@ -353,10 +364,6 @@ function DynamicDashboard({
             setProductError(err.message);
         }
     };
-
-    // =====================================
-    // SELLER: LOAD CUSTOMER ORDERS
-    // =====================================
     const getSellerOrders = async () => {
         setLoadingSellerOrders(true);
         setSellerOrderError("");
@@ -395,9 +402,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: LOAD SALES ANALYTICS
-    // =====================================
     const getSellerAnalytics = async () => {
         setLoadingAnalytics(true);
         setAnalyticsError("");
@@ -426,19 +430,18 @@ function DynamicDashboard({
                 );
             }
 
+
             setSellerAnalytics({
                 summary: data.summary || {
                     totalSales: 0,
                     totalItemsSold: 0,
                     totalOrders: 0,
                 },
-                monthly: Array.isArray(data.monthly)
-                    ? data.monthly
-                    : [],
-                yearly: Array.isArray(data.yearly)
-                    ? data.yearly
-                    : [],
+                monthly: Array.isArray(data.monthly) ? data.monthly : [],
+                yearly: Array.isArray(data.yearly) ? data.yearly : [],
+                orders: Array.isArray(data.orders) ? data.orders : [],
             });
+
         } catch (err) {
             setAnalyticsError(err.message);
         } finally {
@@ -446,9 +449,7 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: VERIFY MANUAL PAYMENT
-    // =====================================
+
     const handleVerifyPayment = async () => {
         if (!selectedVerifyOrder) return;
 
@@ -498,9 +499,7 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: UPDATE REGULAR ORDER STATUS
-    // =====================================
+
     const handleSellerOrderStatus = async (
         orderId,
         itemId,
@@ -552,9 +551,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: ACCEPT OR REJECT SECOND-HAND
-    // =====================================
     const handleSecondHandOrderAction = async (
         orderId,
         action
@@ -614,9 +610,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // SELLER: MARK SECOND-HAND PAYMENT PAID
-    // =====================================
     const handleSecondHandPaymentPaid = async (orderId) => {
         const confirmed = window.confirm(
             "Have you received the full payment from the customer?"
@@ -666,9 +659,7 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // LOAD DASHBOARD DATA
-    // =====================================
+
     useEffect(() => {
         if (!user) return;
 
@@ -685,9 +676,6 @@ function DynamicDashboard({
         }
     }, [user]);
 
-    // =====================================
-    // DONOR: ACCEPT OR REJECT NGO REQUEST
-    // =====================================
     const handleRequest = async (
         donationId,
         requestId,
@@ -739,9 +727,6 @@ function DynamicDashboard({
         }
     };
 
-    // =====================================
-    // CREATE NEW ITEM
-    // =====================================
     const handleContinue = () => {
         if (
             selectedType === "sell" &&
@@ -763,10 +748,6 @@ function DynamicDashboard({
         setSelectedType("");
         setShowCreateOptions(false);
     };
-
-    // =====================================
-    // LOGOUT
-    // =====================================
     const handleLogout = () => {
         if (onLogout) {
             onLogout();
@@ -784,10 +765,6 @@ function DynamicDashboard({
             </div>
         );
     }
-
-    // =====================================
-    // DONATION CALCULATIONS
-    // =====================================
     const totalDonations = donations.length;
 
     const activeDonations = donations.filter(
@@ -818,7 +795,6 @@ function DynamicDashboard({
         "Delivered",
     ];
 
-    // SELLER ORDER FILTERS
     const regularSellerOrders = sellerOrders.filter(
         (order) => order.orderType !== "SECOND_HAND"
     );
@@ -831,7 +807,6 @@ function DynamicDashboard({
         <div className="dashboard-container">
             <div className="dashboard-main">
 
-                {/* DASHBOARD HEADER */}
                 <div className="dashboard-topbar">
                     <div>
                         <h1>My Dashboard</h1>
@@ -868,7 +843,6 @@ function DynamicDashboard({
                     </div>
                 </div>
 
-                {/* WELCOME SECTION */}
                 <div className="dashboard-welcome">
                     <div>
                         <h2>Welcome to ShareMart!</h2>
@@ -879,9 +853,6 @@ function DynamicDashboard({
                     </div>
                 </div>
 
-                {/* ================================= */}
-                {/* CUSTOMER: MY ORDER HISTORY */}
-                {/* ================================= */}
                 {!isSeller && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -965,7 +936,14 @@ function DynamicDashboard({
                                                     </div>
 
                                                     <strong>
-                                                        {formatMoney(item.subtotal)}
+                                                        {formatMoney(
+                                                            order.sellerTotal ??
+                                                            order.sellerItems?.reduce(
+                                                                (total, item) =>
+                                                                    total + Number(item.subtotal || 0),
+                                                                0
+                                                            ) ?? 0
+                                                        )}
                                                     </strong>
                                                 </div>
                                             ))}
@@ -990,10 +968,6 @@ function DynamicDashboard({
                         )}
                     </div>
                 )}
-
-                {/* ================================= */}
-                {/* SELLER: MY PRODUCTS DROPDOWN */}
-                {/* ================================= */}
                 {isSeller && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -1181,9 +1155,6 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* SELLER: CUSTOMER ORDERS DROPDOWN */}
-                {/* ================================= */}
                 {isSeller && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -1285,7 +1256,7 @@ function DynamicDashboard({
                                                 </span>
                                             </div>
 
-                                            {/* CUSTOMER INFORMATION */}
+
                                             <div
                                                 style={{
                                                     background: "#ffffff",
@@ -1383,7 +1354,7 @@ function DynamicDashboard({
                                                 )}
                                             </div>
 
-                                            {/* ORDER PRODUCTS */}
+
                                             <div className="seller-order-products">
                                                 {order.items?.map((item) => {
                                                     const updateKey =
@@ -1415,7 +1386,13 @@ function DynamicDashboard({
                                                                     <h4>{item.productName}</h4>
                                                                     <p>Quantity: {item.quantity}</p>
                                                                     <p>
-                                                                        Unit Price: {formatMoney(item.unitPrice)}
+                                                                        Unit Price:{" "}
+                                                                        {formatMoney(product.unitPrice || 0)}
+                                                                    </p>
+
+                                                                    <p>
+                                                                        Subtotal:{" "}
+                                                                        {formatMoney(product.subtotal || 0)}
                                                                     </p>
                                                                     <p>
                                                                         Subtotal: {formatMoney(item.subtotal)}
@@ -1498,9 +1475,6 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* SELLER: SECOND-HAND ORDER REQUESTS */}
-                {/* ================================= */}
                 {isSeller && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -1578,7 +1552,7 @@ function DynamicDashboard({
                                                 marginBottom: "24px",
                                             }}
                                         >
-                                            {/* REQUEST HEADER */}
+
                                             <div className="order-card-header">
                                                 <div>
                                                     <h3>
@@ -1596,7 +1570,7 @@ function DynamicDashboard({
                                                 </span>
                                             </div>
 
-                                            {/* CUSTOMER INFORMATION */}
+
                                             <div
                                                 style={{
                                                     background: "#fff",
@@ -1624,7 +1598,7 @@ function DynamicDashboard({
                                                 </p>
                                             </div>
 
-                                            {/* REQUESTED PRODUCTS */}
+
                                             <div className="seller-order-products">
                                                 {order.items?.map((item, index) => (
                                                     <div
@@ -1667,7 +1641,7 @@ function DynamicDashboard({
                                                 ))}
                                             </div>
 
-                                            {/* ORDER TOTAL */}
+
                                             <div className="order-card-footer">
                                                 <div>
                                                     <p>
@@ -1684,7 +1658,7 @@ function DynamicDashboard({
                                                 </h3>
                                             </div>
 
-                                            {/* ACCEPT / REJECT */}
+
                                             {order.overallStatus === "Pending" && (
                                                 <div
                                                     style={{
@@ -1748,7 +1722,7 @@ function DynamicDashboard({
                                                 </div>
                                             )}
 
-                                            {/* ACCEPTED REQUEST */}
+
                                             {order.overallStatus !== "Pending" &&
                                                 order.overallStatus !== "Cancelled" && (
                                                     <div
@@ -1835,232 +1809,852 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
                 {/* SELLER: SALES ANALYTICS */}
-                {/* ================================= */}
                 {isSeller && (
-                    <div className="dashboard-section">
-                        <div className="section-header">
+                    <div className="dashboard-section seller-analytics-section">
+                        <div
+                            className="section-header"
+                            style={{
+                                cursor: "pointer",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                gap: "15px",
+                                flexWrap: "wrap",
+                            }}
+                            onClick={() => setShowSalesAnalytics((prev) => !prev)}
+                        >
                             <div>
                                 <h2>Sales Analytics</h2>
-                                <p>
-                                    Monitor your sales performance and revenue.
-                                </p>
+                                <p>View your complete sales performance and reports.</p>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={getSellerAnalytics}
-                                disabled={loadingAnalytics}
-                            >
-                                <RefreshCw size={16} />
-                                {loadingAnalytics ? "Loading..." : "Refresh"}
-                            </button>
+                            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        getSellerAnalytics();
+                                        getSellerOrders();
+                                    }}
+                                    disabled={loadingAnalytics || loadingSellerOrders}
+                                >
+                                    <RefreshCw size={16} />
+                                    Refresh
+                                </button>
+
+                                {showSalesAnalytics ? (
+                                    <ChevronUp size={22} />
+                                ) : (
+                                    <ChevronDown size={22} />
+                                )}
+                            </div>
                         </div>
 
                         {analyticsError && (
-                            <div className="dashboard-api-error">
-                                {analyticsError}
-                            </div>
+                            <div className="dashboard-api-error">{analyticsError}</div>
                         )}
 
-                        {loadingAnalytics ? (
-                            <p>Loading sales analytics...</p>
-                        ) : (
-                            <>
-                                <div className="dashboard-cards">
-                                    <div className="dashboard-card">
-                                        <div className="card-icon">
-                                            <TrendingUp size={24} />
+                        {showSalesAnalytics && (
+                            <div style={{ marginTop: "20px" }}>
+                                {loadingAnalytics ? (
+                                    <p>Loading sales analytics...</p>
+                                ) : (
+                                    <>
+                                        {/* SUMMARY */}
+                                        <div className="dashboard-cards">
+                                            <div className="dashboard-card">
+                                                <div className="card-icon">
+                                                    <TrendingUp size={24} />
+                                                </div>
+                                                <div>
+                                                    <p>Total Sales Revenue</p>
+                                                    <h3>
+                                                        {formatMoney(
+                                                            sellerAnalytics.summary.totalSales
+                                                        )}
+                                                    </h3>
+                                                </div>
+                                            </div>
+
+                                            <div className="dashboard-card">
+                                                <div className="card-icon">
+                                                    <ClipboardList size={24} />
+                                                </div>
+                                                <div>
+                                                    <p>Total Orders</p>
+                                                    <h3>
+                                                        {sellerAnalytics.summary.totalOrders || 0}
+                                                    </h3>
+                                                </div>
+                                            </div>
+
+                                            <div className="dashboard-card">
+                                                <div className="card-icon">
+                                                    <Package size={24} />
+                                                </div>
+                                                <div>
+                                                    <p>Items Sold</p>
+                                                    <h3>
+                                                        {sellerAnalytics.summary.totalItemsSold || 0}
+                                                    </h3>
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        <div>
-                                            <p>Total Sales Revenue</p>
-                                            <h3>
-                                                {formatMoney(
-                                                    sellerAnalytics.summary.totalSales
-                                                )}
-                                            </h3>
-                                        </div>
-                                    </div>
-
-                                    <div className="dashboard-card">
-                                        <div className="card-icon">
-                                            <ClipboardList size={24} />
-                                        </div>
-
-                                        <div>
-                                            <p>Total Orders</p>
-                                            <h3>
-                                                {sellerAnalytics.summary.totalOrders || 0}
-                                            </h3>
-                                        </div>
-                                    </div>
-
-                                    <div className="dashboard-card">
-                                        <div className="card-icon">
-                                            <Package size={24} />
-                                        </div>
-
-                                        <div>
-                                            <p>Items Sold</p>
-                                            <h3>
-                                                {sellerAnalytics.summary.totalItemsSold || 0}
-                                            </h3>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* MONTHLY SALES */}
-                                <div
-                                    className="dashboard-card"
-                                    style={{
-                                        display: "block",
-                                        width: "100%",
-                                        marginTop: "20px",
-                                    }}
-                                >
-                                    <h3>Monthly Sales Report</h3>
-
-                                    {sellerAnalytics.monthly.length === 0 ? (
-                                        <p>
-                                            No monthly sales data available.
-                                        </p>
-                                    ) : (
+                                        {/* PERIOD SELECTOR */}
                                         <div
+                                            className="dashboard-card"
                                             style={{
-                                                overflowX: "auto",
-                                                marginTop: "15px",
+                                                display: "block",
+                                                width: "100%",
+                                                marginTop: "20px",
                                             }}
                                         >
-                                            <table
+                                            <div
                                                 style={{
-                                                    width: "100%",
-                                                    borderCollapse: "collapse",
+                                                    display: "flex",
+                                                    justifyContent: "space-between",
+                                                    alignItems: "center",
+                                                    gap: "15px",
+                                                    flexWrap: "wrap",
                                                 }}
                                             >
-                                                <thead>
-                                                    <tr>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Month
-                                                        </th>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Revenue
-                                                        </th>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Orders
-                                                        </th>
-                                                    </tr>
-                                                </thead>
+                                                <div>
+                                                    <h3>Sales Report</h3>
+                                                    <p>Choose monthly or yearly report.</p>
+                                                </div>
 
-                                                <tbody>
-                                                    {sellerAnalytics.monthly.map(
-                                                        (record, index) => (
-                                                            <tr
-                                                                key={`${record.year}-${record.month}-${index}`}
+                                                <select
+                                                    value={analyticsPeriod}
+                                                    onChange={(e) =>
+                                                        setAnalyticsPeriod(e.target.value)
+                                                    }
+                                                    style={{
+                                                        padding: "11px 16px",
+                                                        borderRadius: "8px",
+                                                        border: "1px solid #ddd",
+                                                        fontSize: "14px",
+                                                        cursor: "pointer",
+                                                    }}
+                                                >
+                                                    <option value="monthly">Monthly Report</option>
+                                                    <option value="yearly">Yearly Report</option>
+                                                </select>
+                                            </div>
+
+                                            {/* MONTHLY REPORT */}
+                                            {analyticsPeriod === "monthly" && (
+                                                <div style={{ marginTop: "25px" }}>
+                                                    <div
+                                                        style={{
+                                                            display: "flex",
+                                                            justifyContent: "space-between",
+                                                            alignItems: "center",
+                                                            gap: "12px",
+                                                            flexWrap: "wrap",
+                                                        }}
+                                                    >
+                                                        <h3>Monthly Sales Report</h3>
+
+                                                        <select
+                                                            value={selectedAnalyticsYear}
+                                                            onChange={(e) =>
+                                                                setSelectedAnalyticsYear(
+                                                                    Number(e.target.value)
+                                                                )
+                                                            }
+                                                            style={{
+                                                                padding: "9px 13px",
+                                                                borderRadius: "8px",
+                                                                border: "1px solid #ddd",
+                                                            }}
+                                                        >
+                                                            {[...new Set(
+                                                                sellerAnalytics.monthly.map(
+                                                                    (record) => record.year
+                                                                )
+                                                            )]
+                                                                .sort((a, b) => b - a)
+                                                                .map((year) => (
+                                                                    <option key={year} value={year}>
+                                                                        {year}
+                                                                    </option>
+                                                                ))}
+                                                            {!sellerAnalytics.monthly.some(
+                                                                (record) =>
+                                                                    record.year === selectedAnalyticsYear
+                                                            ) && (
+                                                                    <option value={selectedAnalyticsYear}>
+                                                                        {selectedAnalyticsYear}
+                                                                    </option>
+                                                                )}
+                                                        </select>
+                                                    </div>
+
+                                                    {(() => {
+                                                        const months = [
+                                                            "January", "February", "March",
+                                                            "April", "May", "June",
+                                                            "July", "August", "September",
+                                                            "October", "November", "December",
+                                                        ];
+
+                                                        const yearRecords =
+                                                            sellerAnalytics.monthly.filter(
+                                                                (record) =>
+                                                                    Number(record.year) ===
+                                                                    Number(selectedAnalyticsYear)
+                                                            );
+
+                                                        const monthData = months.map(
+                                                            (month, index) => {
+                                                                const record = yearRecords.find(
+                                                                    (item) =>
+                                                                        Number(item.month) === index + 1
+                                                                );
+
+                                                                return {
+                                                                    month,
+                                                                    revenue: Number(record?.revenue || 0),
+                                                                    totalOrders: Number(
+                                                                        record?.totalOrders || 0
+                                                                    ),
+                                                                };
+                                                            }
+                                                        );
+
+                                                        const yearRevenue = monthData.reduce(
+                                                            (sum, item) => sum + item.revenue,
+                                                            0
+                                                        );
+
+                                                        const yearOrders = yearRecords.reduce(
+                                                            (sum, item) =>
+                                                                sum + Number(item.totalOrders || 0),
+                                                            0
+                                                        );
+
+                                                        const maxMonthRevenue = Math.max(
+                                                            ...monthData.map((item) => item.revenue),
+                                                            1
+                                                        );
+
+                                                        return (
+                                                            <>
+                                                                <div
+                                                                    style={{
+                                                                        padding: "18px",
+                                                                        border: "1px solid #e5e7eb",
+                                                                        borderRadius: "12px",
+                                                                        marginTop: "15px",
+                                                                        marginBottom: "20px",
+                                                                    }}
+                                                                >
+                                                                    <div
+                                                                        style={{
+                                                                            display: "flex",
+                                                                            justifyContent: "space-between",
+                                                                            alignItems: "center",
+                                                                            gap: "15px",
+                                                                            flexWrap: "wrap",
+                                                                        }}
+                                                                    >
+                                                                        <div>
+                                                                            <h3>{selectedAnalyticsYear}</h3>
+                                                                            <p>{yearOrders} Orders</p>
+                                                                        </div>
+
+                                                                        <div style={{ textAlign: "right" }}>
+                                                                            <h3>
+                                                                                {formatMoney(yearRevenue)}
+                                                                            </h3>
+                                                                            <p>Total Sales</p>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div
+                                                                        style={{
+                                                                            height: "10px",
+                                                                            background: "#f1f5f9",
+                                                                            borderRadius: "20px",
+                                                                            marginTop: "18px",
+                                                                            overflow: "hidden",
+                                                                        }}
+                                                                    >
+                                                                        <div
+                                                                            style={{
+                                                                                height: "100%",
+                                                                                width: yearRevenue > 0
+                                                                                    ? "100%"
+                                                                                    : "0%",
+                                                                                background: "#287d46",
+                                                                                borderRadius: "20px",
+                                                                            }}
+                                                                        />
+                                                                    </div>
+                                                                </div>
+
+                                                                <h3 style={{ marginBottom: "15px" }}>
+                                                                    Monthly Sales - {selectedAnalyticsYear}
+                                                                </h3>
+
+                                                                <div
+                                                                    style={{
+                                                                        display: "grid",
+                                                                        gridTemplateColumns:
+                                                                            "repeat(auto-fit, minmax(250px, 1fr))",
+                                                                        gap: "15px",
+                                                                    }}
+                                                                >
+                                                                    {monthData.map((item) => {
+                                                                        const monthIndex = months.indexOf(item.month) + 1;
+
+                                                                        const monthOrders = (sellerOrders || []).filter((order) => {
+                                                                            const orderDate = new Date(order.createdAt);
+
+                                                                            return (
+                                                                                orderDate.getFullYear() === Number(selectedAnalyticsYear) &&
+                                                                                orderDate.getMonth() + 1 === monthIndex &&
+                                                                                order.items?.some((item) => {
+                                                                                    const isPaid =
+                                                                                        ["SSLCOMMERZ", "BKASH", "NAGAD", "DIRECT"].includes(
+                                                                                            order.paymentMethod
+                                                                                        ) && order.paymentStatus === "Paid";
+
+                                                                                    const isCODDelivered =
+                                                                                        order.paymentMethod === "COD" &&
+                                                                                        (item.status === "Delivered" ||
+                                                                                            order.overallStatus === "Delivered");
+
+                                                                                    return isPaid || isCODDelivered;
+                                                                                })
+                                                                            );
+                                                                        });
+
+                                                                        const isExpanded = expandedSalesMonth === item.month;
+
+                                                                        return (
+                                                                            <div
+                                                                                key={item.month}
+                                                                                style={{
+                                                                                    padding: "18px",
+                                                                                    border: isExpanded
+                                                                                        ? "2px solid #287d46"
+                                                                                        : "1px solid #e5e7eb",
+                                                                                    borderRadius: "12px",
+                                                                                    background: "#fff",
+                                                                                    transition: "0.2s",
+                                                                                }}
+                                                                            >
+                                                                                {/* MONTH CARD HEADER */}
+                                                                                <div
+                                                                                    onClick={() =>
+                                                                                        setExpandedSalesMonth(
+                                                                                            isExpanded ? null : item.month
+                                                                                        )
+                                                                                    }
+                                                                                    style={{
+                                                                                        cursor: "pointer",
+                                                                                    }}
+                                                                                >
+                                                                                    <div
+                                                                                        style={{
+                                                                                            display: "flex",
+                                                                                            justifyContent: "space-between",
+                                                                                            alignItems: "center",
+                                                                                            gap: "10px",
+                                                                                        }}
+                                                                                    >
+                                                                                        <strong>{item.month}</strong>
+
+                                                                                        <strong>
+                                                                                            {formatMoney(item.revenue)}
+                                                                                        </strong>
+                                                                                    </div>
+
+                                                                                    <div
+                                                                                        style={{
+                                                                                            display: "flex",
+                                                                                            justifyContent: "space-between",
+                                                                                            alignItems: "center",
+                                                                                            margin: "10px 0",
+                                                                                        }}
+                                                                                    >
+                                                                                        <p style={{ color: "#6b7280", margin: 0 }}>
+                                                                                            {item.totalOrders} Orders
+                                                                                        </p>
+
+                                                                                        <span
+                                                                                            style={{
+                                                                                                display: "flex",
+                                                                                                alignItems: "center",
+                                                                                                gap: "5px",
+                                                                                                color: "#287d46",
+                                                                                                fontSize: "13px",
+                                                                                                fontWeight: "600",
+                                                                                            }}
+                                                                                        >
+                                                                                            {isExpanded ? "Hide Details" : "View Details"}
+
+                                                                                            {isExpanded ? "▲" : "▼"}
+                                                                                        </span>
+                                                                                    </div>
+
+                                                                                    <div
+                                                                                        style={{
+                                                                                            height: "9px",
+                                                                                            background: "#f1f5f9",
+                                                                                            borderRadius: "20px",
+                                                                                            overflow: "hidden",
+                                                                                        }}
+                                                                                    >
+                                                                                        <div
+                                                                                            style={{
+                                                                                                height: "100%",
+                                                                                                width: `${(item.revenue /
+                                                                                                    maxMonthRevenue) * 100}%`,
+                                                                                                background: "#287d46",
+                                                                                                borderRadius: "20px",
+                                                                                            }}
+                                                                                        />
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* EXPANDABLE ORDER DETAILS */}
+                                                                                {isExpanded && (
+                                                                                    <div
+                                                                                        style={{
+                                                                                            marginTop: "18px",
+                                                                                            paddingTop: "15px",
+                                                                                            borderTop: "1px solid #e5e7eb",
+                                                                                        }}
+                                                                                    >
+                                                                                        <h4 style={{ marginBottom: "15px" }}>
+                                                                                            {item.month} {selectedAnalyticsYear} - Order Details
+                                                                                        </h4>
+
+                                                                                        {monthOrders.length === 0 ? (
+                                                                                            <p style={{ color: "#6b7280" }}>
+                                                                                                No order details found for this month.
+                                                                                            </p>
+                                                                                        ) : (
+                                                                                            monthOrders.map((order) => (
+                                                                                                <div
+                                                                                                    key={order._id}
+                                                                                                    style={{
+                                                                                                        padding: "15px",
+                                                                                                        marginBottom: "12px",
+                                                                                                        border: "1px solid #e5e7eb",
+                                                                                                        borderRadius: "10px",
+                                                                                                        background: "#f9fafb",
+                                                                                                    }}
+                                                                                                >
+                                                                                                    <div
+                                                                                                        style={{
+                                                                                                            display: "flex",
+                                                                                                            justifyContent: "space-between",
+                                                                                                            flexWrap: "wrap",
+                                                                                                            gap: "10px",
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <strong>
+                                                                                                            Order #{order.orderNumber}
+                                                                                                        </strong>
+
+                                                                                                        <strong>
+                                                                                                            {formatMoney(
+                                                                                                                order.sellerItems?.reduce(
+                                                                                                                    (total, item) =>
+                                                                                                                        total + Number(
+                                                                                                                            item.subtotal ??
+                                                                                                                            (Number(item.price || 0) * Number(item.quantity || 0))
+                                                                                                                        ),
+                                                                                                                    0
+                                                                                                                ) || 0
+                                                                                                            )}
+                                                                                                        </strong>
+                                                                                                    </div>
+
+                                                                                                    <p style={{ margin: "8px 0" }}>
+                                                                                                        Date:{" "}
+                                                                                                        {new Date(
+                                                                                                            order.createdAt
+                                                                                                        ).toLocaleDateString()}
+                                                                                                    </p>
+
+                                                                                                    <p>
+                                                                                                        Customer:{" "}
+                                                                                                        {order.customer?.name || "N/A"}
+                                                                                                    </p>
+
+                                                                                                    <p>
+                                                                                                        Email:{" "}
+                                                                                                        {order.customer?.email || "N/A"}
+                                                                                                    </p>
+
+                                                                                                    <p>
+                                                                                                        Payment: {order.paymentMethod}
+                                                                                                        {" | "}
+                                                                                                        {order.paymentStatus}
+                                                                                                    </p>
+
+                                                                                                    <p>
+                                                                                                        Order Status: {order.overallStatus}
+                                                                                                    </p>
+
+                                                                                                    <div
+                                                                                                        style={{
+                                                                                                            marginTop: "12px",
+                                                                                                            paddingTop: "10px",
+                                                                                                            borderTop: "1px solid #e5e7eb",
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <strong>Products</strong>
+
+                                                                                                        {order.sellerItems?.map(
+                                                                                                            (product, index) => (
+                                                                                                                <div
+                                                                                                                    key={
+                                                                                                                        product._id || index
+                                                                                                                    }
+                                                                                                                    style={{
+                                                                                                                        marginTop: "10px",
+                                                                                                                        padding: "10px",
+                                                                                                                        background: "#fff",
+                                                                                                                        borderRadius: "8px",
+                                                                                                                    }}
+                                                                                                                >
+                                                                                                                    <p>
+                                                                                                                        Product:{" "}
+                                                                                                                        {product.product?.name ||
+                                                                                                                            product.productName ||
+                                                                                                                            product.name ||
+                                                                                                                            "Product"}
+                                                                                                                    </p>
+
+                                                                                                                    <p>
+                                                                                                                        Quantity:{" "}
+                                                                                                                        {product.quantity}
+                                                                                                                    </p>
+
+                                                                                                                    <p>
+                                                                                                                        Price:{" "}
+                                                                                                                        {formatMoney(
+                                                                                                                            product.price ??
+                                                                                                                            product.unitPrice ??
+                                                                                                                            product.discountPrice ??
+                                                                                                                            0
+                                                                                                                        )}
+                                                                                                                    </p>
+
+                                                                                                                    <p>
+                                                                                                                        Subtotal:{" "}
+                                                                                                                        {formatMoney(
+                                                                                                                            product.subtotal || 0
+                                                                                                                        )}
+                                                                                                                    </p>
+                                                                                                                </div>
+                                                                                                            )
+                                                                                                        )}
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            ))
+                                                                                        )}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </>
+                                                        );
+                                                    })()}
+                                                </div>
+                                            )}
+
+                                            {/* YEARLY REPORT */}
+                                            {analyticsPeriod === "yearly" && (
+                                                <div style={{ marginTop: "25px" }}>
+                                                    <h3>Yearly Sales Report</h3>
+
+                                                    {sellerAnalytics.yearly.length === 0 ? (
+                                                        <p style={{ marginTop: "15px" }}>
+                                                            No yearly sales data available.
+                                                        </p>
+                                                    ) : (
+                                                        <div
+                                                            style={{
+                                                                display: "grid",
+                                                                gridTemplateColumns:
+                                                                    "repeat(auto-fit, minmax(250px, 1fr))",
+                                                                gap: "15px",
+                                                                marginTop: "15px",
+                                                            }}
+                                                        >
+                                                            {sellerAnalytics.yearly.map((record) => {
+                                                                const maxYearRevenue = Math.max(
+                                                                    ...sellerAnalytics.yearly.map(
+                                                                        (item) =>
+                                                                            Number(item.revenue || 0)
+                                                                    ),
+                                                                    1
+                                                                );
+
+                                                                return (
+                                                                    <div
+                                                                        key={record.year}
+                                                                        style={{
+                                                                            padding: "18px",
+                                                                            border: "1px solid #e5e7eb",
+                                                                            borderRadius: "12px",
+                                                                        }}
+                                                                    >
+                                                                        <div
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                justifyContent: "space-between",
+                                                                                gap: "12px",
+                                                                            }}
+                                                                        >
+                                                                            <div>
+                                                                                <h3>{record.year}</h3>
+                                                                                <p>
+                                                                                    {record.totalOrders || 0} Orders
+                                                                                </p>
+                                                                            </div>
+
+                                                                            <div style={{ textAlign: "right" }}>
+                                                                                <h3>
+                                                                                    {formatMoney(record.revenue)}
+                                                                                </h3>
+                                                                                <p>Total Sales</p>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div
+                                                                            style={{
+                                                                                height: "9px",
+                                                                                background: "#f1f5f9",
+                                                                                borderRadius: "20px",
+                                                                                overflow: "hidden",
+                                                                                marginTop: "18px",
+                                                                            }}
+                                                                        >
+                                                                            <div
+                                                                                style={{
+                                                                                    height: "100%",
+                                                                                    width: `${(Number(record.revenue || 0) /
+                                                                                        maxYearRevenue) *
+                                                                                        100
+                                                                                        }%`,
+                                                                                    background: "#287d46",
+                                                                                }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* ORDER DETAILS */}
+                                        <div style={{ marginTop: "25px" }}>
+
+
+                                            {loadingSellerOrders ? (
+                                                <p>Loading orders...</p>
+                                            ) : (() => {
+                                                const filteredOrders =
+                                                    sellerAnalytics.orders.filter((order) => {
+                                                        const date = new Date(order.createdAt);
+                                                        const year = date.getFullYear();
+
+                                                        if (analyticsPeriod === "yearly") {
+                                                            return true;
+                                                        }
+
+                                                        return year === Number(selectedAnalyticsYear);
+                                                    });
+
+                                                return filteredOrders.length === 0 ? (
+                                                    <div className="empty-state">
+
+                                                    </div>
+                                                ) : (
+                                                    <div style={{ display: "grid", gap: "15px" }}>
+                                                        {filteredOrders.map((order) => (
+                                                            <div
+                                                                key={order._id}
+                                                                style={{
+                                                                    border: "1px solid #e5e7eb",
+                                                                    borderRadius: "12px",
+                                                                    padding: "18px",
+                                                                    background: "#fff",
+                                                                }}
                                                             >
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {new Date(
-                                                                        record.year,
-                                                                        Number(record.month) - 1
-                                                                    ).toLocaleString(
-                                                                        "en-US",
-                                                                        {
-                                                                            month: "long",
-                                                                            year: "numeric",
-                                                                        }
-                                                                    )}
-                                                                </td>
+                                                                <div
+                                                                    style={{
+                                                                        display: "flex",
+                                                                        justifyContent: "space-between",
+                                                                        gap: "12px",
+                                                                        flexWrap: "wrap",
+                                                                    }}
+                                                                >
+                                                                    <div>
+                                                                        <h3>
+                                                                            Order #{order.orderNumber}
+                                                                        </h3>
+                                                                        <p style={{ color: "#6b7280" }}>
+                                                                            {new Date(
+                                                                                order.createdAt
+                                                                            ).toLocaleString("en-BD", {
+                                                                                dateStyle: "medium",
+                                                                                timeStyle: "short",
+                                                                            })}
+                                                                        </p>
+                                                                    </div>
 
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {formatMoney(record.revenue)}
-                                                                </td>
+                                                                    <h3 style={{ color: "#15803d" }}>
+                                                                        {formatMoney(order.sellerTotal)}
+                                                                    </h3>
+                                                                </div>
 
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {record.totalOrders || 0}
-                                                                </td>
-                                                            </tr>
-                                                        )
-                                                    )}
-                                                </tbody>
-                                            </table>
+                                                                <div
+                                                                    style={{
+                                                                        padding: "13px",
+                                                                        background: "#f8fafc",
+                                                                        borderRadius: "8px",
+                                                                        margin: "15px 0",
+                                                                    }}
+                                                                >
+                                                                    <strong>
+                                                                        {order.customer?.name || "Customer"}
+                                                                    </strong>
+                                                                    <p>
+                                                                        {order.customer?.email || ""}
+                                                                    </p>
+                                                                    <p>
+                                                                        {order.customer?.phone || ""}
+                                                                    </p>
+                                                                    <p>
+                                                                        {order.customer?.address || ""}
+                                                                    </p>
+                                                                </div>
+
+                                                                {/* ALL PRODUCTS IN THIS ORDER */}
+                                                                <div style={{ display: "grid", gap: "12px" }}>
+                                                                    {order.sellerItems?.map((item, index) => (
+                                                                        <div
+                                                                            key={item._id || index}
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                alignItems: "center",
+                                                                                justifyContent: "space-between",
+                                                                                gap: "15px",
+                                                                                flexWrap: "wrap",
+                                                                            }}
+                                                                        >
+                                                                            <div
+                                                                                style={{
+                                                                                    display: "flex",
+                                                                                    alignItems: "center",
+                                                                                    gap: "12px",
+                                                                                }}
+                                                                            >
+                                                                                {item.productImage && (
+                                                                                    <img
+                                                                                        src={item.productImage}
+                                                                                        alt={item.productName}
+                                                                                        style={{
+                                                                                            width: "68px",
+                                                                                            height: "68px",
+                                                                                            objectFit: "cover",
+                                                                                            borderRadius: "8px",
+                                                                                        }}
+                                                                                    />
+                                                                                )}
+
+                                                                                <div>
+                                                                                    <strong>
+                                                                                        {item.productName}
+                                                                                    </strong>
+                                                                                    <p>
+                                                                                        Quantity: {item.quantity}
+                                                                                    </p>
+                                                                                    <p>
+                                                                                        Unit Price:{" "}
+                                                                                        {formatMoney(item.unitPrice)}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <strong>
+                                                                                {formatMoney(item.subtotal)}
+                                                                            </strong>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+
+                                                                <hr
+                                                                    style={{
+                                                                        border: 0,
+                                                                        borderTop: "1px solid #e5e7eb",
+                                                                        margin: "16px 0",
+                                                                    }}
+                                                                />
+
+                                                                <div
+                                                                    style={{
+                                                                        display: "flex",
+                                                                        justifyContent: "space-between",
+                                                                        gap: "15px",
+                                                                        flexWrap: "wrap",
+                                                                    }}
+                                                                >
+                                                                    <div>
+                                                                        <p>Payment Method</p>
+                                                                        <strong>
+                                                                            {order.paymentMethod}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <p>Payment Status</p>
+                                                                        <strong
+                                                                            style={{
+                                                                                color:
+                                                                                    order.paymentStatus === "Paid"
+                                                                                        ? "#15803d"
+                                                                                        : "#d97706",
+                                                                            }}
+                                                                        >
+                                                                            {order.paymentStatus}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <p>Order Status</p>
+                                                                        <strong>{order.overallStatus}</strong>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                );
+                                            })()}
                                         </div>
-                                    )}
-                                </div>
-
-                                {/* YEARLY SALES */}
-                                <div
-                                    className="dashboard-card"
-                                    style={{
-                                        display: "block",
-                                        width: "100%",
-                                        marginTop: "20px",
-                                    }}
-                                >
-                                    <h3>Yearly Sales Report</h3>
-
-                                    {sellerAnalytics.yearly.length === 0 ? (
-                                        <p>
-                                            No yearly sales data available.
-                                        </p>
-                                    ) : (
-                                        <div
-                                            style={{
-                                                overflowX: "auto",
-                                                marginTop: "15px",
-                                            }}
-                                        >
-                                            <table
-                                                style={{
-                                                    width: "100%",
-                                                    borderCollapse: "collapse",
-                                                }}
-                                            >
-                                                <thead>
-                                                    <tr>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Year
-                                                        </th>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Revenue
-                                                        </th>
-                                                        <th style={{ padding: "12px", textAlign: "left" }}>
-                                                            Orders
-                                                        </th>
-                                                    </tr>
-                                                </thead>
-
-                                                <tbody>
-                                                    {sellerAnalytics.yearly.map(
-                                                        (record) => (
-                                                            <tr key={record.year}>
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {record.year}
-                                                                </td>
-
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {formatMoney(record.revenue)}
-                                                                </td>
-
-                                                                <td style={{ padding: "12px" }}>
-                                                                    {record.totalOrders || 0}
-                                                                </td>
-                                                            </tr>
-                                                        )
-                                                    )}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    )}
-                                </div>
-                            </>
+                                    </>
+                                )}
+                            </div>
                         )}
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* DONOR DASHBOARD FEATURES */}
-                {/* ================================= */}
+
                 {isDonor && (
                     <>
                         <div className="dashboard-section">
@@ -2139,7 +2733,7 @@ function DynamicDashboard({
                             </div>
                         )}
 
-                        {/* MY DONATIONS */}
+
                         <div className="dashboard-section">
                             <div className="section-header">
                                 <h2>My Donations</h2>
@@ -2208,7 +2802,7 @@ function DynamicDashboard({
                                                 </p>
                                             )}
 
-                                            {/* NGO REQUESTS */}
+
                                             <div>
                                                 <h4>
                                                     NGO Requests (
@@ -2306,7 +2900,7 @@ function DynamicDashboard({
                             )}
                         </div>
 
-                        {/* DONATION HISTORY */}
+
                         <div className="dashboard-section">
                             <div className="section-header">
                                 <h2>Donation History</h2>
@@ -2331,10 +2925,6 @@ function DynamicDashboard({
                         </div>
                     </>
                 )}
-
-                {/* ================================= */}
-                {/* CREATE PRODUCT / DISCOUNT / DONATION */}
-                {/* ================================= */}
                 {canCreateItems && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -2419,9 +3009,6 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* MARKETPLACE */}
-                {/* ================================= */}
                 {canViewProducts && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -2448,9 +3035,6 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* DONATIONS FOR USER AND NGO */}
-                {/* ================================= */}
                 {canViewDonations && !isDonor && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -2477,9 +3061,6 @@ function DynamicDashboard({
                     </div>
                 )}
 
-                {/* ================================= */}
-                {/* NGO REQUESTS */}
-                {/* ================================= */}
                 {isNGO && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -2519,9 +3100,6 @@ function DynamicDashboard({
 
             </div>
 
-            {/* ================================= */}
-            {/* MANUAL PAYMENT VERIFICATION POPUP */}
-            {/* ================================= */}
             {showVerifyPopup && (
                 <div
                     style={{
