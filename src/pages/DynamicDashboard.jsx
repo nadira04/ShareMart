@@ -904,17 +904,9 @@ function DynamicDashboard({
                     </div>
                 </div>
 
-                <div className="dashboard-welcome">
-                    <div>
-                        <h2>Welcome to ShareMart!</h2>
-                        <p>
-                            Your dashboard is based on the roles and
-                            permissions assigned to your account.
-                        </p>
-                    </div>
-                </div>
 
-                {!isSeller && (
+
+                {!isSeller && !isNGO && !isDonor && (
                     <div className="dashboard-section">
                         <div className="section-header my-orders-header">
                             <div className="my-orders-title-group">
@@ -2979,10 +2971,11 @@ function DynamicDashboard({
                                 {canCreateDonations && (
                                     <button
                                         type="button"
+                                        className="create-donation-btn"
                                         onClick={onCreateDonation}
                                     >
-                                        <Plus size={16} />
-                                        Add Donation
+                                        <Plus size={20} />
+                                        Create Donation
                                     </button>
                                 )}
                             </div>
@@ -3163,7 +3156,7 @@ function DynamicDashboard({
                         </div>
                     </>
                 )}
-                {canCreateItems && (
+                {canCreateItems && !isDonor && !isNGO && (
                     <div className="dashboard-section">
                         <div className="section-header">
                             <div>

@@ -121,6 +121,7 @@ function Marketplace({
             <ProductDetails
                 product={selectedProduct}
                 onBack={() => setSelectedProduct(null)}
+                onLoginClick={onLoginClick}
             />
         );
     }

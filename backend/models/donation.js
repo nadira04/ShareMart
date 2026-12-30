@@ -47,7 +47,38 @@ const donationSchema = new mongoose.Schema(
                 ngo: {
                     type: mongoose.Schema.Types.ObjectId,
                     ref: "User",
-                    required: true,
+                    default: null,
+                },
+                requester: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "User",
+                    default: null,
+                },
+                requesterRole: {
+                    type: String,
+                    enum: ["user", "ngo"],
+                    default: "user",
+                },
+                requesterName: {
+                    type: String,
+                    trim: true,
+                    default: "",
+                },
+                requesterEmail: {
+                    type: String,
+                    trim: true,
+                    lowercase: true,
+                    default: "",
+                },
+                requesterAddress: {
+                    type: String,
+                    trim: true,
+                    default: "",
+                },
+                additionalDetails: {
+                    type: String,
+                    default: "",
+                    trim: true,
                 },
                 status: {
                     type: String,
@@ -63,6 +94,16 @@ const donationSchema = new mongoose.Schema(
         acceptedNgo: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
+            default: null,
+        },
+        acceptedRequester: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+        acceptedRequesterRole: {
+            type: String,
+            enum: ["user", "ngo", null],
             default: null,
         },
         approvalStatus: {

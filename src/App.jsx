@@ -23,7 +23,7 @@ import DiscountCart from "./pages/DiscountCart";
 import AddDonation from "./pages/AddDonation";
 import DonationPage from "./pages/DonationPage";
 import MyRequests from "./pages/MyRequests";
-
+import DonationDetails from "./pages/DonationDetails";
 import Contact from "./pages/Contact";
 
 import { ToastContainer, toast } from "react-toastify";
@@ -53,7 +53,9 @@ function App() {
   const [showDiscountDetails, setShowDiscountDetails] = useState(false);
   const [showDiscountCart, setShowDiscountCart] = useState(false);
   const [showDiscountCheckout, setShowDiscountCheckout] = useState(false);
-
+  const [showDonationDetails, setShowDonationDetails] = useState(false);
+  const [selectedDonation, setSelectedDonation] = useState(null);
+  const [donationRequestOpen, setDonationRequestOpen] = useState(false);
   const [selectedDiscountProduct, setSelectedDiscountProduct] =
     useState(null);
 
@@ -143,6 +145,9 @@ function App() {
     setShowMyRequests(false);
 
     setShowContact(false);
+    setShowDonationDetails(false);
+    setSelectedDonation(null);
+    setDonationRequestOpen(false);
   };
 
   // Login
@@ -339,7 +344,12 @@ function App() {
     resetPages();
     setShowDiscountPage(true);
   };
-
+  const goToDonationDetails = (donation, openRequest = false) => {
+    resetPages();
+    setSelectedDonation(donation);
+    setDonationRequestOpen(openRequest);
+    setShowDonationDetails(true);
+  };
   // Open Discount Product Details
   const goToDiscountProductDetails = (product) => {
     resetPages();
@@ -482,7 +492,7 @@ function App() {
     ? "contact"
     : showMyRequests
       ? "donations"
-      : showDonationPage || showAddDonation
+      : showDonationDetails || showDonationPage || showAddDonation
         ? "donations"
         : showDiscountPage ||
           showDiscountDetails ||
@@ -522,8 +532,15 @@ function App() {
       ) : showMyRequests ? (
         <MyRequests onBack={goToDashboard} />
 
+      ) : showDonationDetails ? (
+        <DonationDetails
+          donation={selectedDonation}
+          onBack={goToDonations}
+          openRequestInitially={donationRequestOpen}
+        />
+
       ) : showDonationPage ? (
-        <DonationPage />
+        <DonationPage onViewDetails={goToDonationDetails} />
 
       ) : showAddDonation ? (
         <AddDonation

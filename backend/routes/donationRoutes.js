@@ -5,7 +5,7 @@ const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
 const roleMiddleware = require("../middleware/roleMiddleware");
 const permissionMiddleware = require("../middleware/permissionMiddleware");
-
+const upload = require("../middleware/uploadMiddleware");
 const {
     createDonation,
     getDonations,
@@ -25,6 +25,7 @@ router.post(
     authMiddleware,
     roleMiddleware("donor"),
     permissionMiddleware("donation.create"),
+    upload.single("image"),
     createDonation
 );
 
@@ -38,21 +39,22 @@ router.get(
 router.get(
     "/my-accepted",
     authMiddleware,
-    roleMiddleware("ngo"),
+    roleMiddleware("user", "ngo"),
     getMyAcceptedDonations
 );
 
 router.get(
     "/my-requests",
     authMiddleware,
-    roleMiddleware("ngo"),
+    roleMiddleware("user", "ngo"),
+    permissionMiddleware("donation.request"),
     getMyRequests
 );
 
 router.post(
     "/:id/request",
     authMiddleware,
-    roleMiddleware("ngo"),
+    roleMiddleware("user", "ngo"),
     permissionMiddleware("donation.request"),
     requestDonation
 );

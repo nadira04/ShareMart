@@ -1945,3 +1945,207 @@
 .contact-reply-btn:hover {
   background: #bae6fd;
 }
+
+/* Donation action buttons - Black & White */
+
+.donation-action-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border: 1px solid #000;
+  border-radius: 24px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.donation-action-button:hover {
+  background: #000;
+  color: #fff;
+}
+
+.donation-action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.donation-form-back,
+.donation-form-submit {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: 1px solid #000;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.donation-form-back {
+  background: #fff;
+  color: #000;
+}
+
+.donation-form-back:hover {
+  background: #000;
+  color: #fff;
+}
+
+.donation-form-submit {
+  background: #000;
+  color: #fff;
+  width: 100%;
+}
+
+.donation-form-submit:hover {
+  background: #333;
+}
+
+.donation-form-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Donation Image Upload */
+
+.donation-image-upload {
+  margin: 22px 0;
+}
+
+.donation-image-upload>label:first-child {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.donation-image-picker {
+  min-height: 150px;
+  border: 2px dashed #999;
+  border-radius: 12px;
+  background: #fafafa;
+  color: #222;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: 0.25s ease;
+  text-align: center;
+}
+
+.donation-image-picker:hover {
+  border-color: #000;
+  background: #f0f0f0;
+}
+
+.donation-image-picker span {
+  font-weight: 600;
+}
+
+.donation-image-picker small {
+  color: #777;
+}
+
+.donation-image-preview {
+  margin-top: 15px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.donation-image-preview img {
+  width: 100%;
+  max-width: 320px;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+}
+
+.donation-image-preview button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #000;
+  border-radius: 7px;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+
+.donation-image-preview button:hover {
+  background: #000;
+  color: #fff;
+}
+
+.donation-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+  flex-wrap: wrap;
+}
+
+.donation-form-actions .donation-form-submit {
+  flex: 1;
+}
+
+.donation-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.create-donation-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 24px;
+  min-height: 48px;
+  border: 1px solid #000;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+}
+
+.create-donation-btn:hover {
+  background: #fff;
+  color: #000;
+  transform: translateY(-2px);
+}
+
+.create-donation-btn svg {
+  flex-shrink: 0;
+}
+
+.create-donation-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 24px;
+  min-height: 48px;
+  border: 1px solid #000;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+}

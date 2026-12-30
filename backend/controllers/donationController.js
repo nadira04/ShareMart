@@ -1,7 +1,41 @@
 
 const Donation = require("../models/donation");
-
+const User = require("../models/user");
+const cloudinary = require("../config/cloudinary");
 // Create a donation
+const uploadDonationImage = async (file) => {
+    if (!file) return "";
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+        throw new Error("Only JPG, PNG and WEBP images are allowed.");
+    }
+
+    const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: "sharemart/donations",
+                resource_type: "image",
+            },
+            (error, result) => {
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve(result);
+                }
+            }
+        );
+
+        stream.end(file.buffer);
+    });
+
+    return result.secure_url;
+};
 const createDonation = async (req, res) => {
     try {
         const {
@@ -10,13 +44,43 @@ const createDonation = async (req, res) => {
             category,
             quantity,
             location,
-            image,
-            expiryDate
+            expiryDate,
         } = req.body;
 
-        if (!title || !description || !category || !quantity || !location) {
+        if (
+            !title?.trim() ||
+            !description?.trim() ||
+            !category ||
+            !quantity ||
+            !location?.trim()
+        ) {
             return res.status(400).json({
-                message: "Please provide all required fields."
+                message: "Please provide all required fields.",
+            });
+        }
+
+        const validCategories = [
+            "Food",
+            "Clothes",
+            "Furniture",
+            "Books",
+            "Other",
+        ];
+
+        if (!validCategories.includes(category)) {
+            return res.status(400).json({
+                message: "Invalid donation category.",
+            });
+        }
+
+        const donationQuantity = Number(quantity);
+
+        if (
+            !Number.isInteger(donationQuantity) ||
+            donationQuantity < 1
+        ) {
+            return res.status(400).json({
+                message: "Quantity must be a positive whole number.",
             });
         }
 
@@ -25,29 +89,41 @@ const createDonation = async (req, res) => {
             (!expiryDate || new Date(expiryDate) <= new Date())
         ) {
             return res.status(400).json({
-                message: "Food donation must have a future expiry date."
+                message: "Food donation must have a future expiry date.",
             });
         }
 
+        if (req.file && !req.file.mimetype.startsWith("image/")) {
+            return res.status(400).json({
+                message: "Please upload a valid image.",
+            });
+        }
+
+        const imageUrl = await uploadDonationImage(req.file);
+
         const donation = await Donation.create({
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
             category,
-            quantity,
-            location,
-            image: image || "",
+            quantity: donationQuantity,
+            location: location.trim(),
+            image: imageUrl,
             expiryDate: category === "Food" ? expiryDate : undefined,
             donor: req.user.userId,
             approvalStatus: "Pending",
-            status: "Available"
+            status: "Available",
         });
 
         res.status(201).json({
             message: "Donation created successfully.",
-            donation
+            donation,
         });
     } catch (err) {
-        res.status(500).json({ message: err.message });
+        console.error("CREATE DONATION ERROR:", err);
+
+        res.status(500).json({
+            message: err.message || "Failed to create donation.",
+        });
     }
 };
 
@@ -57,7 +133,7 @@ const getDonations = async (req, res) => {
         const donations = await Donation.find({
             approvalStatus: "Approved"
         })
-            .populate("donor", "name email")
+            .populate("donor", "name email phone phoneNumber")
             .populate("acceptedNgo", "name email")
             .sort({ createdAt: -1 });
 
@@ -75,6 +151,7 @@ const getMyDonations = async (req, res) => {
         })
             .populate("acceptedNgo", "name email")
             .populate("requests.ngo", "name email")
+            .populate("requests.requester", "name email")
             .sort({ createdAt: -1 });
 
         res.status(200).json(donations);
@@ -83,14 +160,18 @@ const getMyDonations = async (req, res) => {
     }
 };
 
-// Get donations accepted by the logged-in NGO
+// Get donations accepted by the logged-in user or NGO
 const getMyAcceptedDonations = async (req, res) => {
     try {
         const donations = await Donation.find({
-            acceptedNgo: req.user.userId,
-            status: "Donated"
+            $or: [
+                { acceptedRequester: req.user.userId },
+                { acceptedNgo: req.user.userId },
+            ],
+            status: "Donated",
         })
-            .populate("donor", "name email")
+            .populate("donor", "name email phone phoneNumber")
+            .populate("acceptedRequester", "name email")
             .sort({ updatedAt: -1 });
 
         res.status(200).json(donations);
@@ -99,22 +180,30 @@ const getMyAcceptedDonations = async (req, res) => {
     }
 };
 
-// Get all donation requests submitted by the logged-in NGO
+
+// Get requests submitted by the logged-in user or NGO
 const getMyRequests = async (req, res) => {
     try {
         const donations = await Donation.find({
-            "requests.ngo": req.user.userId
+            $or: [
+                { "requests.requester": req.user.userId },
+                { "requests.ngo": req.user.userId },
+            ],
         })
-            .populate("donor", "name email")
+            .populate("donor", "name email phone")
             .sort({ updatedAt: -1 });
 
         const myRequests = [];
 
         donations.forEach((donation) => {
-            const request = donation.requests.find(
-                (item) =>
-                    item.ngo.toString() === req.user.userId.toString()
-            );
+            const request = donation.requests.find((item) => {
+                const requesterId = item.requester || item.ngo;
+
+                return (
+                    requesterId &&
+                    requesterId.toString() === req.user.userId.toString()
+                );
+            });
 
             if (request) {
                 myRequests.push({
@@ -128,10 +217,18 @@ const getMyRequests = async (req, res) => {
                     expiryDate: donation.expiryDate,
                     approvalStatus: donation.approvalStatus,
                     donationStatus: donation.status,
+
                     requestId: request._id,
                     requestStatus: request.status,
                     requestedAt: request.requestedAt,
-                    donor: donation.donor
+
+                    requesterRole: request.requesterRole || "ngo",
+                    requesterName: request.requesterName || "",
+                    requesterEmail: request.requesterEmail || "",
+                    requesterAddress: request.requesterAddress || "",
+                    additionalDetails: request.additionalDetails || "",
+
+                    donor: donation.donor,
                 });
             }
         });
@@ -142,55 +239,98 @@ const getMyRequests = async (req, res) => {
     }
 };
 
-// NGO requests a donation
+
+// User or NGO requests a donation
 const requestDonation = async (req, res) => {
     try {
+        const { address, additionalDetails = "" } = req.body;
+
+        if (!address || !address.trim()) {
+            return res.status(400).json({
+                message: "Please provide your delivery address.",
+            });
+        }
+
         const donation = await Donation.findById(req.params.id);
 
         if (!donation) {
             return res.status(404).json({
-                message: "Donation not found."
+                message: "Donation not found.",
             });
         }
 
         if (donation.approvalStatus !== "Approved") {
             return res.status(400).json({
-                message: "This donation is not approved yet."
+                message: "This donation is not approved yet.",
             });
         }
 
         if (donation.status !== "Available") {
             return res.status(400).json({
-                message: "This donation is no longer available."
+                message: "This donation is no longer available.",
             });
         }
 
-        if (donation.donor.toString() === req.user.userId.toString()) {
+        if (
+            donation.donor.toString() === req.user.userId.toString()
+        ) {
             return res.status(403).json({
-                message: "You cannot request your own donation."
+                message: "You cannot request your own donation.",
             });
         }
 
-        const alreadyRequested = donation.requests.some(
-            (request) =>
-                request.ngo.toString() === req.user.userId.toString()
-        );
+        const alreadyRequested = donation.requests.some((request) => {
+            const requesterId = request.requester || request.ngo;
+
+            return (
+                requesterId &&
+                requesterId.toString() === req.user.userId.toString()
+            );
+        });
 
         if (alreadyRequested) {
             return res.status(400).json({
-                message: "You have already requested this donation."
+                message: "You have already requested this donation.",
             });
         }
 
+        // Get name and email from the logged-in account
+        const requester = await User.findById(req.user.userId)
+            .select("name email");
+
+        if (!requester) {
+            return res.status(404).json({
+                message: "User account not found.",
+            });
+        }
+
+        const roleNames = (req.userData?.roles || []).map(
+            (role) => role.name
+        );
+
+        const requesterRole = roleNames.includes("ngo")
+            ? "ngo"
+            : "user";
+
         donation.requests.push({
-            ngo: req.user.userId
+            requester: requester._id,
+            ngo: requesterRole === "ngo" ? requester._id : null,
+
+            requesterRole,
+            requesterName: requester.name,
+            requesterEmail: requester.email,
+
+            requesterAddress: address.trim(),
+            additionalDetails: String(additionalDetails).trim(),
         });
 
         await donation.save();
 
-        res.status(200).json({
+        res.status(201).json({
             message: "Donation request submitted successfully.",
-            donation
+            request: donation.requests[
+                donation.requests.length - 1
+            ],
         });
     } catch (err) {
         res.status(500).json({ message: err.message });
@@ -245,7 +385,16 @@ const updateDonationRequest = async (req, res) => {
         request.status = action;
 
         if (action === "Accepted") {
-            donation.acceptedNgo = request.ngo;
+            donation.acceptedRequester = request.requester || request.ngo;
+
+            donation.acceptedRequesterRole =
+                request.requesterRole || "ngo";
+
+            donation.acceptedNgo =
+                donation.acceptedRequesterRole === "ngo"
+                    ? (request.requester || request.ngo)
+                    : null;
+
             donation.status = "Donated";
 
             donation.requests.forEach((item) => {

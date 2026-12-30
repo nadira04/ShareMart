@@ -172,6 +172,7 @@ const seed = async () => {
             "order.view",
             "order.create",
             "order.cancel",
+            "donation.request",
           ]),
         },
       },
