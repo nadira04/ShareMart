@@ -2703,3 +2703,139 @@ footer {
   color: #fff;
   transform: translateY(-2px);
 }
+
+.order-item-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.order-item-info img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.order-item-info>div {
+  flex: 1;
+}
+
+.cancel-order-btn {
+  margin-top: 15px;
+  padding: 10px 18px;
+  border: 1px solid #222;
+  border-radius: 7px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+
+.cancel-order-btn:hover {
+  background: #222;
+  color: #fff;
+}
+
+.cancel-order-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dashboard-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #222;
+}
+
+/* Header: bam pashe title, dan pashe Refresh + dropdown arrow */
+.my-orders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.my-orders-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.dashboard-dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* Order Card */
+.order-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
+  background: #fff;
+  margin-bottom: 12px;
+}
+
+.order-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+/* Chobi bam pashe, info dan pashe */
+.order-item-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.order-item-info img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.order-item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item-details h4,
+.order-item-details p {
+  margin: 0;
+}
+
+.order-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.order-payment-summary p {
+  margin: 2px 0;
+}
+
+.order-grand-total {
+  font-weight: 700;
+}

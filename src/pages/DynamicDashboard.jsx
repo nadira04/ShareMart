@@ -54,6 +54,8 @@ function DynamicDashboard({
     const [expandedSalesMonth, setExpandedSalesMonth] = useState(null);
     const [showSalesAnalytics, setShowSalesAnalytics] = useState(false);
     const [analyticsPeriod, setAnalyticsPeriod] = useState("monthly");
+    const [showMyOrderHistory, setShowMyOrderHistory] = useState(false);
+    const [cancellingOrder, setCancellingOrder] = useState("");
     const [selectedAnalyticsYear, setSelectedAnalyticsYear] = useState(
         new Date().getFullYear()
     );
@@ -193,7 +195,51 @@ function DynamicDashboard({
             setLoadingOrders(false);
         }
     };
+    const handleCancelOrder = async (orderId) => {
+        const confirmCancel = window.confirm(
+            "Are you sure you want to cancel this order?"
+        );
 
+        if (!confirmCancel) return;
+
+        try {
+            setCancellingOrder(orderId);
+            setOrderError("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/orders/${orderId}/cancel`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to cancel order."
+                );
+            }
+
+            setMessage("Order cancelled successfully!");
+
+            await getMyOrders();
+
+        } catch (err) {
+            setOrderError(err.message);
+        } finally {
+            setCancellingOrder("");
+        }
+    };
     const getMyProducts = async () => {
         setLoadingProducts(true);
         setProductError("");
@@ -870,116 +916,146 @@ function DynamicDashboard({
 
                 {!isSeller && (
                     <div className="dashboard-section">
-                        <div className="section-header">
-                            <div>
-                                <h2>My Order History</h2>
-                                <p>
-                                    Track your purchases and order status.
-                                </p>
+                        <div className="section-header my-orders-header">
+                            <div className="my-orders-title-group">
+                                <h3>My Order History</h3>
+                                <p>Track your purchases and order status.</p>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={getMyOrders}
-                                disabled={loadingOrders}
-                            >
-                                <RefreshCw size={16} />
-                                {loadingOrders ? "Loading..." : "Refresh"}
-                            </button>
+                            <div className="my-orders-actions">
+                                <button
+                                    type="button"
+                                    onClick={getMyOrders}
+                                    disabled={loadingOrders}
+                                    className="refresh-orders-btn"
+                                >
+                                    <RefreshCw size={16} />
+                                    {loadingOrders ? "Loading..." : "Refresh"}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="dashboard-dropdown-toggle"
+                                    onClick={() =>
+                                        setShowMyOrderHistory(!showMyOrderHistory)
+                                    }
+                                    aria-expanded={showMyOrderHistory}
+                                    aria-label="Toggle order history"
+                                >
+                                    {showMyOrderHistory ? (
+                                        <ChevronUp size={22} />
+                                    ) : (
+                                        <ChevronDown size={22} />
+                                    )}
+                                </button>
+                            </div>
                         </div>
 
-                        {loadingOrders ? (
-                            <p>Loading your orders...</p>
-                        ) : orderError ? (
-                            <p className="error-message">
-                                {orderError}
-                            </p>
-                        ) : myOrders.length === 0 ? (
-                            <div className="empty-state">
-                                <Package size={35} />
-                                <h3>No Orders Yet</h3>
-                                <p>
-                                    You haven't placed any orders yet.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="orders-list">
-                                {myOrders.map((order) => (
-                                    <div
-                                        className="order-card"
-                                        key={order._id}
-                                    >
-                                        <div className="order-card-header">
-                                            <div>
-                                                <h3>
-                                                    Order #{order.orderNumber}
-                                                </h3>
-                                                <p>
-                                                    {new Date(
-                                                        order.createdAt
-                                                    ).toLocaleDateString()}
-                                                </p>
-                                            </div>
-
-                                            <span className="order-status">
-                                                {order.overallStatus}
-                                            </span>
-                                        </div>
-
-                                        <div className="order-items">
-                                            {order.items?.map((item, index) => (
-                                                <div
-                                                    className="order-item"
-                                                    key={item._id || index}
-                                                >
-                                                    <div className="order-item-info">
-                                                        {item.productImage && (
-                                                            <img
-                                                                src={item.productImage}
-                                                                alt={item.productName}
-                                                            />
-                                                        )}
-
-                                                        <div>
-                                                            <h4>{item.productName}</h4>
-                                                            <p>Quantity: {item.quantity}</p>
-                                                            <p>
-                                                                {formatMoney(item.unitPrice)} × {item.quantity}
-                                                            </p>
-                                                            <p>Item Status: {item.status}</p>
-                                                        </div>
+                        {showMyOrderHistory && (
+                            <>
+                                {loadingOrders ? (
+                                    <p>Loading your orders...</p>
+                                ) : orderError ? (
+                                    <p className="error-message">{orderError}</p>
+                                ) : myOrders.length === 0 ? (
+                                    <div className="empty-state">
+                                        <Package size={35} />
+                                        <h3>No Orders Yet</h3>
+                                        <p>You haven't placed any orders yet.</p>
+                                    </div>
+                                ) : (
+                                    <div className="orders-list">
+                                        {myOrders.map((order) => (
+                                            <div className="order-card" key={order._id}>
+                                                <div className="order-card-header">
+                                                    <div>
+                                                        <h3>Order #{order.orderNumber}</h3>
+                                                        <p>
+                                                            {new Date(
+                                                                order.createdAt
+                                                            ).toLocaleDateString()}
+                                                        </p>
                                                     </div>
 
-                                                    <strong>
-                                                        {formatMoney(
-                                                            order.sellerTotal ??
-                                                            order.sellerItems?.reduce(
-                                                                (total, item) =>
-                                                                    total + Number(item.subtotal || 0),
-                                                                0
-                                                            ) ?? 0
-                                                        )}
-                                                    </strong>
+                                                    <span className="order-status">
+                                                        {order.overallStatus}
+                                                    </span>
                                                 </div>
-                                            ))}
-                                        </div>
 
-                                        <div className="order-card-footer">
-                                            <div>
-                                                <p>Payment: {order.paymentMethod}</p>
-                                                <p>Payment Status: {order.paymentStatus}</p>
-                                                <p>
-                                                    Delivery Charge: {formatMoney(order.deliveryCharge)}
-                                                </p>
+                                                <div className="order-items">
+                                                    {order.items?.map((item, index) => (
+                                                        <div
+                                                            className="order-item"
+                                                            key={item._id || index}
+                                                        >
+                                                            <div className="order-item-info">
+                                                                {item.productImage && (
+                                                                    <img
+                                                                        src={item.productImage}
+                                                                        alt={item.productName}
+                                                                    />
+                                                                )}
+
+                                                                <div className="order-item-details">
+                                                                    <h4>{item.productName}</h4>
+                                                                    <p>Quantity: {item.quantity}</p>
+                                                                    <p>
+                                                                        {formatMoney(item.unitPrice)} ×{" "}
+                                                                        {item.quantity}
+                                                                    </p>
+                                                                    <p>Item Status: {item.status}</p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                <div className="order-card-footer">
+                                                    <div className="order-card-footer">
+                                                        {(() => {
+                                                            const itemsSubtotal = (order.items || []).reduce(
+                                                                (sum, item) =>
+                                                                    sum +
+                                                                    Number(
+                                                                        item.subtotal ??
+                                                                        Number(item.unitPrice || 0) * Number(item.quantity || 0)
+                                                                    ),
+                                                                0
+                                                            );
+                                                            const deliveryCharge = Number(order.deliveryCharge || 0);
+                                                            const grandTotal =
+                                                                order.totalAmount ?? order.total ?? itemsSubtotal + deliveryCharge;
+
+                                                            return (
+                                                                <div className="order-payment-summary">
+                                                                    <p>Payment: {order.paymentMethod || "COD"}</p>
+                                                                    <p>Payment Status: {order.paymentStatus || "Pending"}</p>
+                                                                    <p>Delivery Charge: {formatMoney(deliveryCharge)}</p>
+                                                                    <p className="order-grand-total">
+                                                                        Total: {formatMoney(grandTotal)}
+                                                                    </p>
+                                                                </div>
+                                                            );
+                                                        })()}
+
+                                                        {/* Tomar Cancel Order button thakle ekhane rekho */}
+                                                        {order.overallStatus === "Pending" && (
+                                                            <button
+                                                                type="button"
+                                                                className="cancel-order-btn"
+                                                                disabled={cancellingOrder === order._id}
+                                                                onClick={() => handleCancelOrder(order._id)}
+                                                            >
+                                                                {cancellingOrder === order._id ? "Cancelling..." : "Cancel Order"}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
                                             </div>
-
-                                            <h3>
-                                                Total: {formatMoney(order.totalAmount)}
-                                            </h3>
-                                        </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                )}
+                            </>
                         )}
                     </div>
                 )}
