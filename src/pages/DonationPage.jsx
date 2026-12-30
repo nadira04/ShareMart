@@ -80,7 +80,7 @@ function DonationPage({ onViewDetails }) {
         <main className="dashboard-container donation-page">
             <div className="donation-page-inner">
                 <div className="donation-heading">
-                    <Heart size={38} color="#000000" />
+
                     <h1>Donated Items</h1>
                     <p>Discover donated items shared by generous people.</p>
                 </div>
@@ -147,15 +147,7 @@ function DonationPage({ onViewDetails }) {
                                     {donation.description || "No description available."}
                                 </p>
 
-                                <p className="donation-detail">
-                                    <Package size={16} />
-                                    Quantity: {donation.quantity ?? "—"}
-                                </p>
 
-                                <p className="donation-detail donation-location">
-                                    <MapPin size={16} />
-                                    {donation.location || "Location not provided"}
-                                </p>
 
                                 <div
                                     style={{
@@ -165,21 +157,16 @@ function DonationPage({ onViewDetails }) {
                                         marginTop: "15px",
                                     }}
                                 >
+                                    <div className="donation-card-actions"></div>
                                     <button
                                         type="button"
-                                        className="donation-request-button"
+                                        className="donation-action-button"
                                         onClick={() => onViewDetails(donation, false)}
                                     >
                                         Details
                                     </button>
 
-                                    <button
-                                        type="button"
-                                        className="donation-request-button"
-                                        onClick={() => onViewDetails(donation, true)}
-                                    >
-                                        Request Donation
-                                    </button>
+
                                 </div>
                             </article>
                         ))}

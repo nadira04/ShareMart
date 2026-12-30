@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import SearchSection from "./components/SearchSection";
 import Categories from "./components/Categories";
-import HowItWorks from "./components/HowItWorks";
+import AboutUs from "./pages/AboutUs";
 import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
 
@@ -58,6 +58,7 @@ function App() {
   const [donationRequestOpen, setDonationRequestOpen] = useState(false);
   const [selectedDiscountProduct, setSelectedDiscountProduct] =
     useState(null);
+  const [showAboutUs, setShowAboutUs] = useState(false);
 
   // Cart State - Load saved cart from localStorage
   const [cartItems, setCartItems] = useState(() => {
@@ -145,6 +146,7 @@ function App() {
     setShowMyRequests(false);
 
     setShowContact(false);
+    setShowAboutUs(false);
     setShowDonationDetails(false);
     setSelectedDonation(null);
     setDonationRequestOpen(false);
@@ -330,7 +332,10 @@ function App() {
     resetPages();
     setShowMyRequests(true);
   };
-
+  const goToAboutUs = () => {
+    resetPages();
+    setShowAboutUs(true);
+  };
   const goToMarketplace = (category = "", query = "") => {
     resetPages();
 
@@ -488,22 +493,24 @@ function App() {
   };
 
   // Active Navbar Page
-  const activePage = showContact
-    ? "contact"
-    : showMyRequests
-      ? "donations"
-      : showDonationDetails || showDonationPage || showAddDonation
+  const activePage = showAboutUs
+    ? "about"
+    : showContact
+      ? "contact"
+      : showMyRequests
         ? "donations"
-        : showDiscountPage ||
-          showDiscountDetails ||
-          showDiscountCart ||
-          showDiscountCheckout
-          ? "discount"
-          : showMarketplace
-            ? "marketplace"
-            : showDashboard || showAddProduct || showAddDiscountProduct
-              ? "dashboard"
-              : "home";
+        : showDonationDetails || showDonationPage || showAddDonation
+          ? "donations"
+          : showDiscountPage ||
+            showDiscountDetails ||
+            showDiscountCart ||
+            showDiscountCheckout
+            ? "discount"
+            : showMarketplace
+              ? "marketplace"
+              : showDashboard || showAddProduct || showAddDiscountProduct
+                ? "dashboard"
+                : "home";
 
   return (
     <div className="app">
@@ -520,13 +527,16 @@ function App() {
         onDiscountClick={goToDiscountPage}
         onDonatedItemClick={goToDonations}
         onContactClick={goToContact}
+        onAboutClick={goToAboutUs}
         cartCount={cartCount}
         onCartClick={goToDiscountCart}
       />
 
       {/* Main Pages */}
 
-      {showContact ? (
+      {showAboutUs ? (
+        <AboutUs />
+      ) : showContact ? (
         <Contact />
 
       ) : showMyRequests ? (
@@ -641,7 +651,7 @@ function App() {
             onDiscountClick={goToDiscountPage}
           />
 
-          <HowItWorks />
+
         </main>
       )}
 

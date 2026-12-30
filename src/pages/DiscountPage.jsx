@@ -163,15 +163,9 @@ function DiscountPage({ onProductClick, onAddToCart }) {
                                         </strong>
                                     </div>
 
-                                    <p className="product-location">
-                                        📍 {product.location}
-                                    </p>
 
-                                    {product.seller && (
-                                        <p className="product-seller">
-                                            Seller: {product.seller.name}
-                                        </p>
-                                    )}
+
+
 
                                     <button
                                         type="button"

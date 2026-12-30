@@ -2149,3 +2149,154 @@
   white-space: nowrap;
   transition: all 0.25s ease;
 }
+
+/* Donation Card Improvements */
+
+.donation-category-badge {
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+
+.donation-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.donation-card-actions .donation-action-button {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+/* Donation Request Form Fields */
+
+.donation-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.donation-form-field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.donation-form-field input,
+.donation-form-field textarea,
+.donation-form-field select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  color: #222;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.donation-form-field textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.donation-form-field select {
+  cursor: pointer;
+}
+
+.donation-form-field input:focus,
+.donation-form-field textarea:focus,
+.donation-form-field select:focus {
+  border-color: #000;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.donation-form-field input[readonly] {
+  background: #f7f7f7;
+  cursor: default;
+}
+
+/* Common Donation Outline Buttons */
+.donation-outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  min-height: 44px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
+}
+
+.donation-outline-button:hover {
+  background: #000;
+  color: #fff;
+}
+
+.donation-outline-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.donation-outline-button svg {
+  flex-shrink: 0;
+}
+
+/* Back Button */
+.donation-back-button {
+  margin-bottom: 22px;
+}
+
+/* Contact Buttons - Side by Side */
+.donation-contact-actions {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+/* Request Donation Main Button */
+.donation-request-main {
+  width: 100%;
+  margin-top: 24px;
+}
+
+/* Submit Button */
+.donation-submit-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Mobile Responsive */
+@media (max-width: 480px) {
+  .donation-contact-actions {
+    gap: 8px;
+  }
+
+  .donation-contact-actions .donation-outline-button {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}

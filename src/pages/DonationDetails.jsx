@@ -124,14 +124,10 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                 <button
                     type="button"
                     onClick={onBack}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        marginBottom: "22px",
-                    }}
+                    className="donation-outline-button donation-back-button"
                 >
-                    <ArrowLeft size={18} /> Back to Donated Items
+                    <ArrowLeft size={18} />
+                    Back to Donated Items
                 </button>
 
                 <div
@@ -216,17 +212,11 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                             <strong>Phone:</strong> {phone || "Not available"}
                         </p>
 
-                        <div
-                            style={{
-                                display: "flex",
-                                flexWrap: "wrap",
-                                gap: "10px",
-                                marginTop: "15px",
-                            }}
-                        >
+
+                        <div className="donation-contact-actions">
                             {phone && (
                                 <>
-                                    <a href={`tel:${phone}`} className="donation-request-button">
+                                    <a href={`tel:${phone}`} className="donation-outline-button">
                                         <Phone size={16} /> Call Now
                                     </a>
 
@@ -234,7 +224,7 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                                         href={`https://wa.me/${whatsappNumber}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="donation-request-button"
+                                        className="donation-outline-button"
                                     >
                                         <MessageCircle size={16} /> WhatsApp
                                     </a>
@@ -244,7 +234,7 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                             {email && (
                                 <a
                                     href={`mailto:${email}`}
-                                    className="donation-request-button"
+                                    className="donation-outline-button"
                                 >
                                     <Mail size={16} /> Email
                                 </a>
@@ -253,18 +243,15 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
 
                         <button
                             type="button"
-                            className="donation-request-button"
-                            style={{ marginTop: "24px", width: "100%" }}
+                            className="donation-outline-button donation-request-main"
                             onClick={() => {
                                 setShowRequestForm(!showRequestForm);
                                 setError("");
                                 setMessage("");
                             }}
                         >
-                            <Heart size={17} />
-                            {showRequestForm
-                                ? "Close Request Form"
-                                : "Request Donation"}
+
+                            {showRequestForm ? "Close Request Form" : "Request Donation"}
                         </button>
                     </div>
                 </div>
@@ -283,6 +270,7 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
 
                         <form onSubmit={handleRequest}>
                             <div style={{ marginBottom: "16px" }}>
+                                <div className="donation-form-field"></div>
                                 <label>Your Name</label>
                                 <input
                                     value={user?.name || ""}
@@ -292,6 +280,7 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                             </div>
 
                             <div style={{ marginBottom: "16px" }}>
+                                <div className="donation-form-field"></div>
                                 <label>Your Email</label>
                                 <input
                                     type="email"
@@ -302,6 +291,7 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                             </div>
 
                             <div style={{ marginBottom: "16px" }}>
+                                <div className="donation-form-field"></div>
                                 <label>Donation Item</label>
                                 <input
                                     value={donation.title || ""}
@@ -309,27 +299,29 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                                     style={{ width: "100%", padding: "12px", marginTop: "6px" }}
                                 />
                             </div>
-                            <label htmlFor="requestedQuantity">
-                                Required Quantity
-                            </label>
+                            <div className="donation-form-field">
+                                <label htmlFor="requestedQuantity">
+                                    Required Quantity *
+                                </label>
 
-                            <select
-                                id="requestedQuantity"
-                                value={requestedQuantity}
-                                onChange={(e) =>
-                                    setRequestedQuantity(Number(e.target.value))
-                                }
-                                required
-                            >
-                                {Array.from(
-                                    { length: Number(donation.quantity) },
-                                    (_, index) => index + 1
-                                ).map((quantity) => (
-                                    <option key={quantity} value={quantity}>
-                                        {quantity}
-                                    </option>
-                                ))}
-                            </select>
+                                <select
+                                    id="requestedQuantity"
+                                    value={requestedQuantity}
+                                    onChange={(e) =>
+                                        setRequestedQuantity(Number(e.target.value))
+                                    }
+                                    required
+                                >
+                                    {Array.from(
+                                        { length: Number(donation.quantity) },
+                                        (_, index) => index + 1
+                                    ).map((quantity) => (
+                                        <option key={quantity} value={quantity}>
+                                            {quantity}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                             <div style={{ marginBottom: "16px" }}>
                                 <label htmlFor="requestAddress">
                                     Delivery Address *
@@ -373,7 +365,11 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                                 </p>
                             )}
 
-                            <button type="submit" disabled={loading}>
+                            <button
+                                type="submit"
+                                className="donation-outline-button donation-submit-button"
+                                disabled={loading}
+                            >
                                 {loading ? "Submitting..." : "Submit Request"}
                             </button>
                         </form>

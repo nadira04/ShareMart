@@ -19,6 +19,7 @@ function Navbar({
   onDonatedItemClick,
   onDiscountClick,
   onContactClick,
+  onAboutClick,
   cartCount = 0,
   onCartClick,
 }) {
@@ -86,24 +87,17 @@ function Navbar({
           </a>
 
           <a
-            onClick={() => {
-              handleNavigation(onHomeClick);
-
-              setTimeout(() => {
-                document.querySelector(".how-section")?.scrollIntoView({
-                  behavior: "smooth",
-                });
-              }, 100);
-            }}
+            className={activePage === "about" ? "active" : ""}
+            onClick={() => handleNavigation(onAboutClick)}
           >
-            How It Works
+            About Us
           </a>
 
           <a
             className={activePage === "contact" ? "active" : ""}
             onClick={() => handleNavigation(onContactClick)}
           >
-            Contact Us
+            Contact
           </a>
 
           {isLoggedIn && (

@@ -3036,13 +3036,13 @@ function DynamicDashboard({
 
                                             <div>
                                                 <h4>
-                                                    NGO Requests (
+                                                    Requests (
                                                     {donation.requests?.length || 0}
                                                     )
                                                 </h4>
 
                                                 {!donation.requests?.length ? (
-                                                    <p>No NGO requests yet.</p>
+                                                    <p>No requests yet.</p>
                                                 ) : (
                                                     donation.requests.map(
                                                         (request) => (
