@@ -87,7 +87,7 @@ function AdminDashboard() {
       setEmailResult(null);
 
       const data = await request(
-        `${API}/send-bulk-email`,
+        "/api/send-bulk-email",
         {
           method: "POST",
           body: JSON.stringify({

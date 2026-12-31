@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import ProductDetails from "./ProductDetails";
-
+import "./ListingPages.css";
 function Marketplace({
     selectedCategory = "",
     searchQuery = "",
@@ -13,7 +13,17 @@ function Marketplace({
     const [error, setError] = useState("");
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [showLoginPopup, setShowLoginPopup] = useState(false);
+    const [localSearch, setLocalSearch] = useState("");
+    const [localCategory, setLocalCategory] = useState("All");
 
+    const categories = [
+        "All",
+        ...new Set(
+            products
+                .map((product) => product.category)
+                .filter(Boolean)
+        )
+    ];
     useEffect(() => {
         const fetchProducts = async () => {
             try {
@@ -56,24 +66,34 @@ function Marketplace({
 
     // Search and category filtering
     const filteredProducts = products.filter((product) => {
-        const category = (product.category || "").toLowerCase().trim();
-        const selected = selectedCategory.toLowerCase().trim();
-        const query = searchQuery.toLowerCase().trim();
+
+        const category = (product.category || "")
+            .toLowerCase()
+            .trim();
+
+        const selected = localCategory.toLowerCase().trim();
+        const globalCategory = selectedCategory.toLowerCase().trim();
 
         const matchesCategory =
-            !selected ||
-            category === selected ||
-            category.includes(selected) ||
-            selected.includes(category);
+            (selected === "all" || category === selected) &&
+            (!globalCategory || category === globalCategory);
 
-        const matchesSearch =
-            !query ||
-            (product.name || "").toLowerCase().includes(query) ||
-            (product.description || "").toLowerCase().includes(query) ||
-            (product.category || "").toLowerCase().includes(query) ||
-            (product.location || "").toLowerCase().includes(query);
+        const searchableText = [
+            product.name,
+            product.description,
+            product.category,
+            product.location
+        ].filter(Boolean).join(" ").toLowerCase();
 
-        return matchesCategory && matchesSearch;
+        const matchesLocalSearch =
+            searchableText.includes(localSearch.toLowerCase().trim());
+
+        const matchesGlobalSearch =
+            searchableText.includes(searchQuery.toLowerCase().trim());
+
+        return matchesCategory &&
+            matchesLocalSearch &&
+            matchesGlobalSearch;
     });
 
     // Buy Now handler
@@ -133,10 +153,41 @@ function Marketplace({
                 <div className="marketplace-header">
                     <h1>Marketplace</h1>
 
-                    <p>
-                        Discover quality second-hand products from ShareMart users.
-                    </p>
 
+                    {/* Search */}
+
+                    <div className="listing-search">
+
+                        <input
+                            type="text"
+                            placeholder="Search products..."
+                            value={localSearch}
+                            onChange={(e) => setLocalSearch(e.target.value)}
+                        />
+
+                    </div>
+
+                    {/* Categories */}
+
+                    <div className="listing-categories">
+
+                        {categories.map((category) => (
+
+                            <button
+                                key={category}
+                                type="button"
+                                className={
+                                    localCategory === category ? "active" : ""
+                                }
+                                onClick={() => setLocalCategory(category)}
+                            >
+                                {category}
+
+                            </button>
+
+                        ))}
+
+                    </div>
                     {selectedCategory && (
                         <p>
                             Category: <strong>{selectedCategory}</strong>
@@ -162,27 +213,29 @@ function Marketplace({
                     <>
 
 
-                        <div className="product-grid">
+                        <div className="listing-grid">
 
 
                             {filteredProducts.map((product) => (
-                                <div className="product-card" key={product._id}>
+                                <div className="product-card listing-card" key={product._id}>
 
-                                    <div className="product-image-container">
+                                    <div className="listing-image-wrap">
+
                                         {product.image ? (
                                             <img
                                                 src={product.image}
                                                 alt={product.name}
-                                                className="product-image"
+                                                className="listing-image"
                                             />
                                         ) : (
                                             <div className="no-image">
                                                 No Image
                                             </div>
                                         )}
+
                                     </div>
 
-                                    <div className="product-info">
+                                    <div className="product-info listing-content">
 
                                         <span className="product-category">
                                             {product.category}

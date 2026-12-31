@@ -645,28 +645,37 @@ a {
 
 
 footer {
-  background: #000000;
-  color: white;
+  background: #ffffff;
+  color: #000000;
   padding-top: 45px;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .footer-grid {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 20px;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+  grid-template-columns: 1.5fr 1fr 1.2fr;
+  /* ৩টি সেকশনের জন্য ৩টি কলাম */
   gap: 50px;
+  justify-items: center;
+  text-align: center;
 }
 
 .footer-brand h2 {
   font-size: 28px;
+  color: #000000;
 }
 
 .footer-brand h2 span {
-  color: #fbfffc;
+  color: #0a0a0a;
+  /* অথবা #db2777 / #000000 - আপনার পছন্দের রঙ দিন */
 }
 
 .footer-brand p {
-  margin: 14px 0;
-  color: #c5cbd4;
+  margin: 14px auto;
+  color: #4b5563;
   line-height: 1.8;
   max-width: 280px;
 }
@@ -676,39 +685,58 @@ footer {
   display: flex;
   gap: 6px;
   align-items: center;
+  justify-content: center;
 }
 
 .footer-grid h3 {
   margin-bottom: 15px;
+  color: #000000;
 }
 
 .footer-grid a {
   display: block;
-  color: #c5cbd4;
+  color: #4b5563;
   margin-bottom: 9px;
   font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.footer-grid a:hover {
+  color: #000000;
 }
 
 .footer-grid p {
   display: flex;
   gap: 9px;
   align-items: center;
-  color: #c5cbd4;
+  justify-content: center;
+  color: #4b5563;
   margin-bottom: 10px;
   font-size: 14px;
 }
 
 .footer-bottom {
   margin-top: 35px;
-  border-top: 1px solid #2d3748;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
   padding: 15px 0;
-  color: #94a3b8;
+  color: #4b5563;
   font-size: 13px;
 }
 
 .footer-bottom .container {
+  max-width: 1140px;
+  margin: 0 auto;
   display: flex;
   justify-content: center;
+}
+
+/* মোবাইলের জন্য রেসপন্সিভ */
+@media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
 }
 
 

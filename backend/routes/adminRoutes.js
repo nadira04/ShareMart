@@ -4,7 +4,6 @@ const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
 const permissionMiddleware = require("../middleware/permissionMiddleware");
-const transporter = require("../config/emailConfig");
 const userModel = require("../models/user");
 const Role = require("../models/role");
 const Permission = require("../models/permission");
@@ -569,19 +568,16 @@ router.delete(
 );
 
 
-// ==========================================
-// BULK EMAIL - CATEGORY WISE
-// ==========================================
 
-router.post(
-  "/send-bulk-email",
+
+router.get(
+  "/subscribers",
   authMiddleware,
   permissionMiddleware("email.send"),
   async (req, res) => {
     try {
-      const { recipientType, subject, message } = req.body;
+      const { recipientType } = req.query;
 
-      // Validate recipient category
       const allowedTypes = [
         "all",
         "user",
@@ -597,63 +593,25 @@ router.post(
         });
       }
 
-      // Validate email content
-      if (
-        typeof subject !== "string" ||
-        typeof message !== "string" ||
-        !subject.trim() ||
-        !message.trim()
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Subject and message are required."
-        });
-      }
-
-      if (subject.length > 150 || message.length > 10000) {
-        return res.status(400).json({
-          success: false,
-          message: "Email content exceeds the allowed limit."
-        });
-      }
-
-      // Check SMTP connection and authentication
-      try {
-        await transporter.verify();
-        console.log("SMTP connection verified successfully.");
-      } catch (smtpError) {
-        console.error("SMTP VERIFICATION FAILED:", {
-          code: smtpError.code,
-          responseCode: smtpError.responseCode,
-          message: smtpError.message
-        });
-
-        return res.status(500).json({
-          success: false,
-          message: "Email server authentication failed. Check Render email environment variables.",
-          error: smtpError.message
-        });
-      }
-
-      // Fetch users
+      // Fetch users and their roles
       const users = await userModel
         .find()
         .select("name email roles")
         .populate("roles", "name");
 
-      // Filter users by category
+      // Filter by selected category
       let recipients = users;
 
       if (recipientType !== "all") {
         recipients = users.filter((user) =>
           user.roles?.some(
             (role) =>
-              role.name?.toLowerCase() === recipientType
+              role.name?.toLowerCase() === recipientType.toLowerCase()
           )
         );
       }
 
-      // Validate and remove duplicate emails
+      // Validate emails and remove duplicates
       const uniqueRecipients = [
         ...new Map(
           recipients
@@ -678,122 +636,21 @@ router.post(
         });
       }
 
-      // Escape HTML content
-      const escapeHtml = (value) =>
-        String(value).replace(/[&<>"']/g, (char) => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;"
-        })[char]);
-
-      const safeMessage = escapeHtml(message.trim())
-        .replace(/\r?\n/g, "<br>");
-
-      let sent = 0;
-      let failed = 0;
-
-      const failedEmails = [];
-
-      // Send emails in small batches
-      const batchSize = 5;
-
-      for (
-        let i = 0;
-        i < uniqueRecipients.length;
-        i += batchSize
-      ) {
-        const batch = uniqueRecipients.slice(
-          i,
-          i + batchSize
-        );
-
-        const results = await Promise.allSettled(
-          batch.map((user) =>
-            transporter.sendMail({
-              from: `"ShareMart" <${process.env.EMAIL_USER}>`,
-              to: user.email,
-              subject: subject.trim(),
-              text: message.trim(),
-
-              html: `
-                <div style="
-                  font-family: Arial, sans-serif;
-                  line-height: 1.7;
-                  color: #333;
-                ">
-                  <h2 style="color: #2f7d3c;">
-                    ShareMart
-                  </h2>
-
-                  <p>Hello ${escapeHtml(user.name || "User")},</p>
-
-                  <p>${safeMessage}</p>
-
-                  <br />
-
-                  <p>
-                    Thank you for being part of ShareMart.
-                  </p>
-                </div>
-              `
-            })
-          )
-        );
-
-        // Count results only once
-        results.forEach((result, index) => {
-          if (result.status === "fulfilled") {
-            sent++;
-          } else {
-            failed++;
-
-            const error = result.reason;
-
-            console.error("EMAIL FAILED:", {
-              recipient: batch[index].email,
-              code: error?.code,
-              responseCode: error?.responseCode,
-              message: error?.message,
-              response: error?.response
-            });
-
-            failedEmails.push({
-              email: batch[index].email,
-              error: error?.message || "Unknown error",
-              code: error?.code || "UNKNOWN"
-            });
-          }
-        });
-      }
-
-      console.log("BULK EMAIL RESULTS:", {
-        total: uniqueRecipients.length,
-        sent,
-        failed
-      });
-
       return res.status(200).json({
-        success: failed === 0,
+        success: true,
         total: uniqueRecipients.length,
-        sent,
-        failed,
-        failedEmails,
-        message: `Bulk email completed. ${sent} sent, ${failed} failed.`
+        subscribers: uniqueRecipients.map((user) => ({
+          name: user.name || "User",
+          email: user.email.trim()
+        }))
       });
 
     } catch (error) {
-      console.error("BULK EMAIL ERROR:", {
-        code: error.code,
-        message: error.message,
-        response: error.response
-      });
+      console.error("FETCH EMAIL RECIPIENTS ERROR:", error);
 
       return res.status(500).json({
         success: false,
-        message: "Failed to process bulk emails.",
-        error: error.message
+        message: "Failed to fetch email recipients."
       });
     }
   }

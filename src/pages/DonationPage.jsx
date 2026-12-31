@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Search, Heart, MapPin, Package } from "lucide-react";
 import "./AdminDashboard.css";
-
+import "./ListingPages.css";
 const API = (
     import.meta.env.VITE_API_URL || "https://sharemart.onrender.com"
 ).replace(/\/$/, "") + "/api";
@@ -82,7 +82,7 @@ function DonationPage({ onViewDetails }) {
                 <div className="donation-heading">
 
                     <h1>Donated Items</h1>
-                    <p>Discover donated items shared by generous people.</p>
+
                 </div>
 
                 <div className="donation-search-wrap">
@@ -121,43 +121,31 @@ function DonationPage({ onViewDetails }) {
                         <p>Try another category or search keyword.</p>
                     </div>
                 ) : (
-                    <div className="donation-grid">
+                    <div className="listing-grid">
                         {filteredDonations.map((donation) => (
-                            <article className="donation-card" key={donation._id}>
+                            <article
+                                className="donation-card listing-card"
+                                key={donation._id}
+                            >
                                 {donation.image && (
                                     <img
                                         src={donation.image}
                                         alt={donation.title}
-                                        style={{
-                                            width: "100%",
-                                            height: "190px",
-                                            objectFit: "cover",
-                                            borderRadius: "10px",
-                                        }}
+                                        className="listing-image"
                                     />
                                 )}
 
-                                <span className="donation-category-badge">
-                                    {donation.category}
-                                </span>
+                                <div className="listing-content">
+                                    <span className="donation-category-badge">
+                                        {donation.category}
+                                    </span>
 
-                                <h3>{donation.title}</h3>
+                                    <h3>{donation.title}</h3>
 
-                                <p className="donation-description">
-                                    {donation.description || "No description available."}
-                                </p>
+                                    <p className="listing-description">
+                                        {donation.description || "No description available."}
+                                    </p>
 
-
-
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        gap: "10px",
-                                        flexWrap: "wrap",
-                                        marginTop: "15px",
-                                    }}
-                                >
-                                    <div className="donation-card-actions"></div>
                                     <button
                                         type="button"
                                         className="donation-action-button"
@@ -165,7 +153,6 @@ function DonationPage({ onViewDetails }) {
                                     >
                                         Details
                                     </button>
-
 
                                 </div>
                             </article>

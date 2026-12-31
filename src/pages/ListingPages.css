@@ -1,0 +1,154 @@
+/* =================================
+   SHAREMART COMMON LISTING DESIGN
+================================= */
+
+.listing-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+    align-items: stretch;
+    width: 100%;
+}
+
+.listing-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease;
+}
+
+.listing-card:hover {
+    transform: translateY(-3px);
+}
+
+/* Image */
+
+.listing-image-wrap {
+    width: 100%;
+    height: 190px;
+    min-height: 190px;
+    padding: 10px;
+    box-sizing: border-box;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.listing-image,
+.listing-card>.listing-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Card Content */
+
+.listing-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    padding: 16px;
+}
+
+.listing-content h2,
+.listing-content h3 {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.listing-content p {
+    overflow-wrap: anywhere;
+}
+
+.listing-content .listing-description {
+    color: #666;
+    line-height: 1.6;
+    flex-grow: 1;
+}
+
+/* Search */
+
+.listing-search {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    box-sizing: border-box;
+}
+
+.listing-search input {
+    width: 100%;
+    padding: 12px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+}
+
+/* Categories */
+
+.listing-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0 28px;
+}
+
+.listing-categories button {
+    padding: 10px 18px;
+    border: 1px solid #000;
+    border-radius: 24px;
+    background: white;
+    color: #000;
+    cursor: pointer;
+}
+
+.listing-categories button.active,
+.listing-categories button:hover {
+    background: #000;
+    color: white;
+}
+
+/* Responsive */
+
+@media (max-width: 1024px) {
+    .listing-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .listing-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .listing-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .listing-categories {
+        gap: 8px;
+    }
+
+    .listing-categories button {
+        padding: 8px 13px;
+        font-size: 13px;
+    }
+}

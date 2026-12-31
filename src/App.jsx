@@ -655,7 +655,13 @@ function App() {
         </main>
       )}
 
-      <Footer />
+      <Footer
+        onDonateClick={goToDonations}
+        onDiscountClick={goToDiscountPage}
+        onMarketplaceClick={() => goToMarketplace()}
+        onAboutClick={goToAboutUs}
+        onContactClick={goToContact}
+      />
 
       {/* Authentication Modal */}
       {authMode && (

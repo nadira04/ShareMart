@@ -1,12 +1,22 @@
 
 import { useEffect, useState } from "react";
-
+import "./ListingPages.css";
 function DiscountPage({ onProductClick, onAddToCart }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [now, setNow] = useState(Date.now());
+    const [search, setSearch] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
 
+    const categories = [
+        "All",
+        ...new Set(
+            products
+                .map((product) => product.category)
+                .filter(Boolean)
+        )
+    ];
     useEffect(() => {
         const fetchDiscountProducts = async () => {
             try {
@@ -61,10 +71,29 @@ function DiscountPage({ onProductClick, onAddToCart }) {
         return `${days}d ${hours}h ${minutes}m ${seconds}s`;
     };
 
-    const activeProducts = products.filter(
-        (product) =>
-            new Date(product.expiryDate).getTime() > now
-    );
+    const activeProducts = products.filter((product) => {
+
+        const isActive =
+            new Date(product.expiryDate).getTime() > now;
+
+        const categoryMatch =
+            selectedCategory === "All" ||
+            product.category?.toLowerCase() ===
+            selectedCategory.toLowerCase();
+
+        const searchableText = [
+            product.name,
+            product.description,
+            product.category,
+            product.location
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        const searchMatch = searchableText.includes(
+            search.toLowerCase().trim()
+        );
+
+        return isActive && categoryMatch && searchMatch;
+    });
 
     const handleAddToCart = (event, product) => {
         event.stopPropagation();
@@ -95,11 +124,37 @@ function DiscountPage({ onProductClick, onAddToCart }) {
             <div className="marketplace-container">
                 <div className="marketplace-header">
                     <h1>Discount Products</h1>
+                    <div className="listing-search">
 
-                    <p>
-                        Grab amazing products at special discounted prices
-                        before the offer expires.
-                    </p>
+                        <input
+                            type="text"
+                            placeholder="Search discount products..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+
+                    </div>
+
+                    <div className="listing-categories">
+
+                        {categories.map((category) => (
+
+                            <button
+                                key={category}
+                                type="button"
+                                className={
+                                    selectedCategory === category ? "active" : ""
+                                }
+                                onClick={() => setSelectedCategory(category)}
+                            >
+                                {category}
+
+                            </button>
+
+                        ))}
+
+                    </div>
+
                 </div>
 
                 {activeProducts.length === 0 ? (
@@ -112,29 +167,30 @@ function DiscountPage({ onProductClick, onAddToCart }) {
                         </p>
                     </div>
                 ) : (
-                    <div className="product-grid">
+                    <div className="listing-grid">
                         {activeProducts.map((product) => (
                             <div
-                                className="product-card discount-product-card"
+                                className="product-card discount-product-card listing-card"
                                 key={product._id}
                                 onClick={() => onProductClick(product)}
                             >
-                                <div className="discount-badge">
-                                    {product.discountPercentage}% OFF
+                                <div className="listing-image-wrap">
+
+                                    {product.image ? (
+                                        <img
+                                            src={product.image}
+                                            alt={product.name}
+                                            className="listing-image"
+                                        />
+                                    ) : (
+                                        <div className="no-image">
+                                            No Image
+                                        </div>
+                                    )}
+
                                 </div>
 
-                                {product.image ? (
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                    />
-                                ) : (
-                                    <div className="no-image">
-                                        No Image
-                                    </div>
-                                )}
-
-                                <div className="product-info">
+                                <div className="product-info listing-content">
                                     <span className="product-category">
                                         {product.category}
                                     </span>
