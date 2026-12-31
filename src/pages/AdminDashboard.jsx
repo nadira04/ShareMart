@@ -26,6 +26,27 @@ const DONATION_API = "https://sharemart.onrender.com/api/donations";
 function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Show all success messages at the top
+  useEffect(() => {
+    if (message) {
+      toast.success(message, {
+        position: "top-center",
+        autoClose: 3000,
+        theme: "colored",
+      });
+    }
+  }, [message]);
+
+  // Show all error messages at the top
+  useEffect(() => {
+    if (error) {
+      toast.error(error, {
+        position: "top-center",
+        autoClose: 4000,
+        theme: "colored",
+      });
+    }
+  }, [error]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeSection, setActiveSection] = useState("dashboard");
 
@@ -358,7 +379,10 @@ function AdminDashboard() {
     e.preventDefault();
 
     if (!roleName.trim()) {
-      alert("Role name is required.");
+      toast.error("Role name is required.", {
+        position: "top-center",
+        autoClose: 3000,
+      });
       return;
     }
 
@@ -387,7 +411,10 @@ function AdminDashboard() {
     e.preventDefault();
 
     if (!roleName.trim()) {
-      alert("Role name is required.");
+      toast.error("Role name is required.", {
+        position: "top-center",
+        autoClose: 3000,
+      });
       return;
     }
 
@@ -450,7 +477,10 @@ function AdminDashboard() {
     e.preventDefault();
 
     if (!permissionName.trim()) {
-      alert("Permission name is required.");
+      toast.error("Permission name is required.", {
+        position: "top-center",
+        autoClose: 3000,
+      });
       return;
     }
 
@@ -1912,18 +1942,7 @@ function AdminDashboard() {
           </div>
         )}
 
-        {/* API Messages */}
-        {message && (
-          <div className="dashboard-api-message">
-            {message}
-          </div>
-        )}
 
-        {error && (
-          <div className="dashboard-api-error">
-            {error}
-          </div>
-        )}
       </div>
     </div>
   );

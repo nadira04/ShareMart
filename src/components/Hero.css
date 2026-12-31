@@ -1,0 +1,275 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap");
+
+.sm-hero {
+    background: #faf9f6;
+    color: #1c1c1a;
+    font-family: "Inter", sans-serif;
+    padding: 48px 0 72px
+}
+
+.sm-container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 20px
+}
+
+.sm-header {
+    text-align: center;
+    max-width: 820px;
+    margin: 0 auto 36px
+}
+
+.sm-headline {
+    font-family: "Fraunces", serif;
+    font-size: clamp(32px, 5vw, 54px);
+    line-height: 1.12;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: #1c1c1a
+}
+
+.sm-headline span {
+    color: #2c5e4f;
+    font-style: italic
+}
+
+.sm-carousel {
+    position: relative;
+    width: 100%;
+    height: 560px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #1c1c1a;
+    margin-bottom: 36px
+}
+
+.sm-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .7s ease
+}
+
+.sm-slide.is-active {
+    opacity: 1;
+    pointer-events: auto
+}
+
+.sm-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    transform: scale(1.03);
+    transition: transform 5.5s ease-out
+}
+
+.sm-slide.is-active img {
+    transform: scale(1)
+}
+
+.sm-slide-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(18, 18, 16, .8) 0%, rgba(18, 18, 16, .28) 52%, rgba(18, 18, 16, .05) 100%)
+}
+
+.sm-slide-content {
+    position: absolute;
+    left: 42px;
+    bottom: 42px;
+    max-width: 560px;
+    color: #fff
+}
+
+.sm-slide-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .18);
+    backdrop-filter: blur(6px);
+    margin-bottom: 14px
+}
+
+.sm-slide-content h2 {
+    font-family: "Fraunces", serif;
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 0 0 20px
+}
+
+.sm-slide-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    color: #1c1c1a;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease
+}
+
+.sm-slide-btn:hover {
+    background: #f0eee9;
+    transform: translateY(-1px)
+}
+
+.sm-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .28);
+    background: rgba(20, 20, 18, .42);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background .2s ease
+}
+
+.sm-nav-btn:hover {
+    background: rgba(20, 20, 18, .72)
+}
+
+.sm-nav-btn.prev {
+    left: 20px
+}
+
+.sm-nav-btn.next {
+    right: 20px
+}
+
+.sm-dots {
+    position: absolute;
+    right: 36px;
+    bottom: 44px;
+    display: flex;
+    gap: 8px
+}
+
+.sm-dots button {
+    width: 24px;
+    height: 4px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, .38);
+    cursor: pointer;
+    transition: width .25s ease, background .25s ease
+}
+
+.sm-dots button.active {
+    width: 42px;
+    background: #fff
+}
+
+.sm-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px
+}
+
+.sm-quick-card {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #e7e5e0;
+    border-radius: 16px;
+    overflow: hidden;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .2s ease, border-color .2s ease
+}
+
+.sm-quick-card:hover {
+    transform: translateY(-3px);
+    border-color: #2c5e4f
+}
+
+.sm-quick-thumb {
+    width: 100%;
+    height: 260px;
+    overflow: hidden
+}
+
+.sm-quick-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform .35s ease
+}
+
+.sm-quick-card:hover .sm-quick-thumb img {
+    transform: scale(1.04)
+}
+
+.sm-quick-body {
+    padding: 20px 22px 22px
+}
+
+.sm-quick-body h3 {
+    font-family: "Fraunces", serif;
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0 0 8px;
+    color: #1c1c1a
+}
+
+.sm-quick-body p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #57534e;
+    margin: 0 0 14px
+}
+
+.sm-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #2c5e4f
+}
+
+@media(max-width:900px) {
+    .sm-quick-grid {
+        grid-template-columns: 1fr
+    }
+
+    .sm-carousel {
+        height: 440px
+    }
+}
+
+@media(max-width:600px) {
+    .sm-carousel {
+        height: 380px
+    }
+
+    .sm-slide-content {
+        left: 20px;
+        right: 20px;
+        bottom: 24px
+    }
+
+    .sm-dots {
+        display: none
+    }
+}

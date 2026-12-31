@@ -1,10 +1,7 @@
 
 import { useEffect, useState } from "react";
-
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
-import SearchSection from "./components/SearchSection";
-import Categories from "./components/Categories";
 import AboutUs from "./pages/AboutUs";
 import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
@@ -633,23 +630,7 @@ function App() {
             onDiscountClick={goToDiscountPage}
           />
 
-          <SearchSection
-            onSearch={(query, category) =>
-              goToMarketplace(category, query)
-            }
-            onMarketplaceClick={() => goToMarketplace()}
-            onDonationClick={goToDonations}
-            onDiscountClick={goToDiscountPage}
-          />
 
-          <Categories
-            onCategorySelect={(category) =>
-              goToMarketplace(category)
-            }
-            onViewAll={() => goToMarketplace()}
-            onDonateClick={goToDonations}
-            onDiscountClick={goToDiscountPage}
-          />
 
 
         </main>
@@ -680,14 +661,12 @@ function App() {
       )}
 
       <ToastContainer
-        position="top-right"
-        autoClose={2500}
-        hideProgressBar={false}
+        position="top-center"
+        autoClose={3000}
         newestOnTop
         closeOnClick
         pauseOnHover
-        theme="light"
-        style={{ zIndex: 1000001 }}
+        theme="colored"
       />
 
     </div>

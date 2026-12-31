@@ -50,8 +50,8 @@ function Navbar({
         >
           <div className="logo-icon">♻</div>
 
-          <span>
-            Share<span>Mart</span>
+          <span className="brand-text">
+            Share<span>Mart</span><i>.</i>
           </span>
         </div>
 
