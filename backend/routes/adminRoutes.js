@@ -568,6 +568,7 @@ router.delete(
   deleteContact
 );
 
+
 // ==========================================
 // BULK EMAIL - CATEGORY WISE
 // ==========================================
@@ -580,7 +581,7 @@ router.post(
     try {
       const { recipientType, subject, message } = req.body;
 
-      // Validate input
+      // Validate recipient category
       const allowedTypes = [
         "all",
         "user",
@@ -591,10 +592,12 @@ router.post(
 
       if (!allowedTypes.includes(recipientType)) {
         return res.status(400).json({
+          success: false,
           message: "Invalid recipient category."
         });
       }
 
+      // Validate email content
       if (
         typeof subject !== "string" ||
         typeof message !== "string" ||
@@ -602,42 +605,64 @@ router.post(
         !message.trim()
       ) {
         return res.status(400).json({
+          success: false,
           message: "Subject and message are required."
         });
       }
 
       if (subject.length > 150 || message.length > 10000) {
         return res.status(400).json({
+          success: false,
           message: "Email content exceeds the allowed limit."
         });
       }
 
-      // Fetch users with their roles
+      // Check SMTP connection and authentication
+      try {
+        await transporter.verify();
+        console.log("SMTP connection verified successfully.");
+      } catch (smtpError) {
+        console.error("SMTP VERIFICATION FAILED:", {
+          code: smtpError.code,
+          responseCode: smtpError.responseCode,
+          message: smtpError.message
+        });
+
+        return res.status(500).json({
+          success: false,
+          message: "Email server authentication failed. Check Render email environment variables.",
+          error: smtpError.message
+        });
+      }
+
+      // Fetch users
       const users = await userModel
         .find()
         .select("name email roles")
         .populate("roles", "name");
 
-      // Filter recipients by category
+      // Filter users by category
       let recipients = users;
 
       if (recipientType !== "all") {
         recipients = users.filter((user) =>
           user.roles?.some(
             (role) =>
-              role.name.toLowerCase() === recipientType
+              role.name?.toLowerCase() === recipientType
           )
         );
       }
 
-      // Remove invalid and duplicate emails
+      // Validate and remove duplicate emails
       const uniqueRecipients = [
         ...new Map(
           recipients
             .filter(
               (user) =>
-                user.email &&
-                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)
+                typeof user.email === "string" &&
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                  user.email.trim()
+                )
             )
             .map((user) => [
               user.email.trim().toLowerCase(),
@@ -648,13 +673,14 @@ router.post(
 
       if (uniqueRecipients.length === 0) {
         return res.status(400).json({
-          message: "No recipients found in this category."
+          success: false,
+          message: "No valid recipients found in this category."
         });
       }
 
-      // HTML escaping
+      // Escape HTML content
       const escapeHtml = (value) =>
-        value.replace(/[&<>"']/g, (char) => ({
+        String(value).replace(/[&<>"']/g, (char) => ({
           "&": "&amp;",
           "<": "&lt;",
           ">": "&gt;",
@@ -668,7 +694,9 @@ router.post(
       let sent = 0;
       let failed = 0;
 
-      // Send in small batches to avoid SMTP overload
+      const failedEmails = [];
+
+      // Send emails in small batches
       const batchSize = 5;
 
       for (
@@ -687,7 +715,6 @@ router.post(
               from: `"ShareMart" <${process.env.EMAIL_USER}>`,
               to: user.email,
               subject: subject.trim(),
-
               text: message.trim(),
 
               html: `
@@ -715,31 +742,64 @@ router.post(
           )
         );
 
-        sent += results.filter(
-          (result) => result.status === "fulfilled"
-        ).length;
+        // Count results only once
+        results.forEach((result, index) => {
+          if (result.status === "fulfilled") {
+            sent++;
+          } else {
+            failed++;
 
-        failed += results.filter(
-          (result) => result.status === "rejected"
-        ).length;
+            const error = result.reason;
+
+            console.error("EMAIL FAILED:", {
+              recipient: batch[index].email,
+              code: error?.code,
+              responseCode: error?.responseCode,
+              message: error?.message,
+              response: error?.response
+            });
+
+            failedEmails.push({
+              email: batch[index].email,
+              error: error?.message || "Unknown error",
+              code: error?.code || "UNKNOWN"
+            });
+          }
+        });
       }
 
+      console.log("BULK EMAIL RESULTS:", {
+        total: uniqueRecipients.length,
+        sent,
+        failed
+      });
+
       return res.status(200).json({
-        success: true,
+        success: failed === 0,
         total: uniqueRecipients.length,
         sent,
         failed,
+        failedEmails,
         message: `Bulk email completed. ${sent} sent, ${failed} failed.`
       });
 
     } catch (error) {
-      console.error("Bulk Email Error:", error);
+      console.error("BULK EMAIL ERROR:", {
+        code: error.code,
+        message: error.message,
+        response: error.response
+      });
 
       return res.status(500).json({
-        message: "Failed to send bulk emails."
+        success: false,
+        message: "Failed to process bulk emails.",
+        error: error.message
       });
     }
   }
 );
+
+
+
 
 module.exports = router;
