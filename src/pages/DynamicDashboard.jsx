@@ -14,6 +14,10 @@ import {
     TrendingUp,
     ChevronDown,
     ChevronUp,
+    Pencil,
+    Trash2,
+    Save,
+    X,
 } from "lucide-react";
 
 const API = (
@@ -61,7 +65,7 @@ function DynamicDashboard({
     );
 
     const [myDiscountProducts, setMyDiscountProducts] = useState([]);
-
+    const [showMyDonations, setShowMyDonations] = useState(false);
     const [showSecondHandProducts, setShowSecondHandProducts] = useState(false);
     const [showDiscountProducts, setShowDiscountProducts] = useState(false);
     const [showVerifyPopup, setShowVerifyPopup] = useState(false);
@@ -114,7 +118,19 @@ function DynamicDashboard({
     const canCreateDiscounts = permissions.includes("discount.create");
     const canViewDonations = permissions.includes("donation.view");
     const canCreateDonations = permissions.includes("donation.create");
+    const [editingDonationId, setEditingDonationId] = useState("");
+    const [savingDonation, setSavingDonation] = useState(false);
+    const [deletingDonation, setDeletingDonation] = useState("");
+    const [donationImageFile, setDonationImageFile] = useState(null);
 
+    const [donationForm, setDonationForm] = useState({
+        title: "",
+        description: "",
+        category: "Food",
+        quantity: "",
+        location: "",
+        expiryDate: "",
+    });
     const canCreateItems =
         canCreateProducts ||
         canCreateDiscounts ||
@@ -736,7 +752,141 @@ function DynamicDashboard({
             getDonations();
         }
     }, [user]);
+    const startEditDonation = (donation) => {
+        setEditingDonationId(donation._id);
 
+        setDonationForm({
+            title: donation.title || "",
+            description: donation.description || "",
+            category: donation.category || "Food",
+            quantity: donation.quantity || "",
+            location: donation.location || "",
+            expiryDate: donation.expiryDate
+                ? new Date(donation.expiryDate)
+                    .toISOString()
+                    .slice(0, 10)
+                : "",
+        });
+
+        setDonationImageFile(null);
+        setError("");
+        setMessage("");
+    };
+
+    const handleSaveDonation = async (e) => {
+        e.preventDefault();
+
+        try {
+            setSavingDonation(true);
+            setError("");
+            setMessage("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const formData = new FormData();
+
+            formData.append("title", donationForm.title);
+            formData.append("description", donationForm.description);
+            formData.append("category", donationForm.category);
+            formData.append("quantity", donationForm.quantity);
+            formData.append("location", donationForm.location);
+
+            if (donationForm.category === "Food") {
+                formData.append(
+                    "expiryDate",
+                    donationForm.expiryDate
+                );
+            }
+
+            if (donationImageFile) {
+                formData.append("image", donationImageFile);
+            }
+
+            const response = await fetch(
+                `${API}/donations/${editingDonationId}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: formData,
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to update donation."
+                );
+            }
+
+            setMessage(
+                data.message || "Donation updated successfully."
+            );
+
+            setEditingDonationId("");
+            setDonationImageFile(null);
+
+            await getDonations();
+
+        } catch (err) {
+            setError(err.message || "Failed to update donation.");
+        } finally {
+            setSavingDonation(false);
+        }
+    };
+
+    const handleDeleteDonation = async (donationId) => {
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this donation?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setDeletingDonation(donationId);
+            setError("");
+            setMessage("");
+
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                throw new Error("Please login again.");
+            }
+
+            const response = await fetch(
+                `${API}/donations/${donationId}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to delete donation."
+                );
+            }
+
+            setMessage(data.message || "Donation deleted successfully.");
+
+            await getDonations();
+
+        } catch (err) {
+            setError(err.message || "Failed to delete donation.");
+        } finally {
+            setDeletingDonation("");
+        }
+    };
     const handleRequest = async (
         donationId,
         requestId,
@@ -2963,10 +3113,17 @@ function DynamicDashboard({
                             </div>
                         )}
 
-
-                        <div className="dashboard-section">
-                            <div className="section-header">
-                                <h2>My Donations</h2>
+                        <div className="my-donations-section">
+                            <div className="section-header donation-section-header">
+                                <button
+                                    type="button"
+                                    className="donation-dropdown-trigger"
+                                    onClick={() => setShowMyDonations(!showMyDonations)}
+                                    aria-expanded={showMyDonations}
+                                >
+                                    <h2>My Donations</h2>
+                                    {showMyDonations ? <ChevronUp size={22} /> : <ChevronDown size={22} />}
+                                </button>
 
                                 {canCreateDonations && (
                                     <button
@@ -2974,163 +3131,337 @@ function DynamicDashboard({
                                         className="create-donation-btn"
                                         onClick={onCreateDonation}
                                     >
-                                        <Plus size={20} />
+                                        <Plus size={18} />
                                         Create Donation
                                     </button>
                                 )}
                             </div>
 
-                            {loadingDonations ? (
-                                <p>Loading donations...</p>
-                            ) : donations.length === 0 ? (
-                                <div className="empty-dashboard">
-                                    <Heart size={40} />
-                                    <h3>No donations yet</h3>
-                                    <p>
-                                        Your donations will appear here.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="donation-list">
-                                    {donations.map((donation) => (
-                                        <div
-                                            className="dashboard-card"
-                                            key={donation._id}
-                                            style={{
-                                                display: "block",
-                                                marginBottom: "16px",
-                                                width: "100%",
-                                            }}
-                                        >
-                                            <h3>{donation.title}</h3>
-                                            <p>{donation.description}</p>
-                                            <p>Category: {donation.category}</p>
-                                            <p>Quantity: {donation.quantity}</p>
-                                            <p>Location: {donation.location}</p>
 
+
+                            {showMyDonations && (
+                                <>
+                                    {loadingDonations ? (
+                                        <p>Loading donations...</p>
+                                    ) : donations.length === 0 ? (
+                                        <div className="empty-dashboard">
+                                            <Heart size={40} />
+                                            <h3>No donations yet</h3>
                                             <p>
-                                                Approval Status:{" "}
-                                                <strong>
-                                                    {donation.approvalStatus === "Approved"
-                                                        ? "Approved"
-                                                        : donation.approvalStatus === "Rejected"
-                                                            ? "Rejected"
-                                                            : "Waiting for Admin Approval"}
-                                                </strong>
+                                                Your donations will appear here.
                                             </p>
-
-                                            <p>
-                                                Donation Status:{" "}
-                                                <strong>{donation.status}</strong>
-                                            </p>
-
-                                            {donation.expiryDate && (
-                                                <p>
-                                                    Expiry:{" "}
-                                                    {new Date(
-                                                        donation.expiryDate
-                                                    ).toLocaleDateString()}
-                                                </p>
-                                            )}
-
-
-                                            <div>
-                                                <h4>
-                                                    Requests (
-                                                    {donation.requests?.length || 0}
-                                                    )
-                                                </h4>
-
-                                                {!donation.requests?.length ? (
-                                                    <p>No requests yet.</p>
-                                                ) : (
-                                                    donation.requests.map(
-                                                        (request) => (
-                                                            <div
-                                                                key={request._id}
-                                                                style={{
-                                                                    padding: "12px",
-                                                                    marginTop: "10px",
-                                                                    border: "1px solid #ddd",
-                                                                    borderRadius: "8px",
-                                                                }}
-                                                            >
-                                                                <p>
-                                                                    NGO:{" "}
-                                                                    {typeof request.ngo === "object"
-                                                                        ? request.ngo?.name ||
-                                                                        request.ngo?.email ||
-                                                                        "NGO"
-                                                                        : `NGO ID: ${request.ngo}`}
-                                                                </p>
-
-                                                                <p>
-                                                                    Request status:{" "}
-                                                                    <strong>
-                                                                        {request.status}
-                                                                    </strong>
-                                                                </p>
-
-                                                                {request.status === "Pending" &&
-                                                                    donation.status === "Available" && (
-                                                                        <div
-                                                                            style={{
-                                                                                display: "flex",
-                                                                                gap: "10px",
-                                                                                marginTop: "10px",
-                                                                                flexWrap: "wrap",
-                                                                            }}
-                                                                        >
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    handleRequest(
-                                                                                        donation._id,
-                                                                                        request._id,
-                                                                                        "Accepted"
-                                                                                    )
-                                                                                }
-                                                                                disabled={
-                                                                                    processing === request._id
-                                                                                }
-                                                                            >
-                                                                                <CheckCircle size={16} />
-                                                                                {processing === request._id
-                                                                                    ? "Processing..."
-                                                                                    : "Accept"}
-                                                                            </button>
-
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    handleRequest(
-                                                                                        donation._id,
-                                                                                        request._id,
-                                                                                        "Rejected"
-                                                                                    )
-                                                                                }
-                                                                                disabled={
-                                                                                    processing === request._id
-                                                                                }
-                                                                            >
-                                                                                <XCircle size={16} />
-                                                                                {processing === request._id
-                                                                                    ? "Processing..."
-                                                                                    : "Reject"}
-                                                                            </button>
-                                                                        </div>
-                                                                    )}
-                                                            </div>
-                                                        )
-                                                    )
-                                                )}
-                                            </div>
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                                    ) : (
+                                        <div className="donation-list">
+                                            {donations.map((donation) => (
+                                                <div
+                                                    className="dashboard-card"
+                                                    key={donation._id}
+                                                    style={{
+                                                        display: "block",
+                                                        marginBottom: "16px",
+                                                        width: "100%",
+                                                    }}
+                                                >
+                                                    <h3>{donation.title}</h3>
+                                                    <p>{donation.description}</p>
+                                                    <p>Category: {donation.category}</p>
+                                                    <p>Quantity: {donation.quantity}</p>
+                                                    <p>Location: {donation.location}</p>
 
+                                                    <p>
+                                                        Approval Status:{" "}
+                                                        <strong>
+                                                            {donation.approvalStatus === "Approved"
+                                                                ? "Approved"
+                                                                : donation.approvalStatus === "Rejected"
+                                                                    ? "Rejected"
+                                                                    : "Waiting for Admin Approval"}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p>
+                                                        Donation Status:{" "}
+                                                        <strong>{donation.status}</strong>
+                                                    </p>
+
+                                                    {donation.expiryDate && (
+                                                        <p>
+                                                            Expiry:{" "}
+                                                            {new Date(
+                                                                donation.expiryDate
+                                                            ).toLocaleDateString()}
+                                                        </p>
+                                                    )}
+                                                    {donation.status !== "Donated" && (
+                                                        <div className="donation-action-buttons">
+
+                                                            <button
+                                                                type="button"
+                                                                className="donation-edit-btn"
+                                                                onClick={() => startEditDonation(donation)}
+                                                                disabled={!!deletingDonation || savingDonation}
+                                                            >
+                                                                <Pencil size={16} />
+                                                                Edit
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                className="donation-delete-btn"
+                                                                onClick={() => handleDeleteDonation(donation._id)}
+                                                                disabled={deletingDonation === donation._id}
+                                                            >
+                                                                <Trash2 size={16} />
+
+                                                                {deletingDonation === donation._id
+                                                                    ? "Deleting..."
+                                                                    : "Delete"}
+                                                            </button>
+
+                                                        </div>
+                                                    )}
+                                                    {editingDonationId === donation._id && (
+                                                        <form
+                                                            className="donation-edit-form"
+                                                            onSubmit={handleSaveDonation}
+                                                            style={{
+                                                                padding: "20px",
+                                                                marginBottom: "20px",
+                                                                border: "1px solid #ddd",
+                                                                borderRadius: "10px",
+                                                                background: "#fff",
+                                                            }}
+                                                        >
+                                                            <h3>Edit Donation</h3>
+
+                                                            <label>Donation Title</label>
+                                                            <input
+                                                                className="donation-form-control"
+                                                                type="text"
+                                                                value={donationForm.title}
+                                                                required
+                                                                onChange={(e) =>
+                                                                    setDonationForm({
+                                                                        ...donationForm,
+                                                                        title: e.target.value,
+                                                                    })
+                                                                }
+                                                            />
+
+                                                            <label>Description</label>
+                                                            <textarea
+                                                                className="donation-form-control"
+                                                                value={donationForm.description}
+                                                                required
+                                                                onChange={(e) =>
+                                                                    setDonationForm({
+                                                                        ...donationForm,
+                                                                        description: e.target.value,
+                                                                    })
+                                                                }
+                                                            />
+
+                                                            <label>Category</label>
+                                                            <select
+                                                                className="donation-form-control"
+                                                                value={donationForm.category}
+                                                                onChange={(e) =>
+                                                                    setDonationForm({
+                                                                        ...donationForm,
+                                                                        category: e.target.value,
+                                                                    })
+                                                                }
+                                                            >
+                                                                <option value="Food">Food</option>
+                                                                <option value="Clothes">Clothes</option>
+                                                                <option value="Furniture">Furniture</option>
+                                                                <option value="Books">Books</option>
+                                                                <option value="Other">Other</option>
+                                                            </select>
+
+                                                            <label>Quantity</label>
+                                                            <input
+                                                                type="number"
+                                                                min="1"
+                                                                required
+                                                                value={donationForm.quantity}
+                                                                onChange={(e) =>
+                                                                    setDonationForm({
+                                                                        ...donationForm,
+                                                                        quantity: e.target.value,
+                                                                    })
+                                                                }
+                                                            />
+
+                                                            <label>Location</label>
+                                                            <input
+                                                                type="text"
+                                                                required
+                                                                value={donationForm.location}
+                                                                onChange={(e) =>
+                                                                    setDonationForm({
+                                                                        ...donationForm,
+                                                                        location: e.target.value,
+                                                                    })
+                                                                }
+                                                            />
+
+                                                            {donationForm.category === "Food" && (
+                                                                <>
+                                                                    <label>Expiry Date</label>
+                                                                    <input
+                                                                        type="date"
+                                                                        required
+                                                                        min={new Date().toISOString().slice(0, 10)}
+                                                                        value={donationForm.expiryDate}
+                                                                        onChange={(e) =>
+                                                                            setDonationForm({
+                                                                                ...donationForm,
+                                                                                expiryDate: e.target.value,
+                                                                            })
+                                                                        }
+                                                                    />
+                                                                </>
+                                                            )}
+
+                                                            <label>Change Donation Image (Optional)</label>
+                                                            <input
+                                                                type="file"
+                                                                accept="image/jpeg,image/png,image/webp"
+                                                                onChange={(e) =>
+                                                                    setDonationImageFile(
+                                                                        e.target.files?.[0] || null
+                                                                    )
+                                                                }
+                                                            />
+
+                                                            <div className="donation-form-actions">
+                                                                <button
+                                                                    type="submit"
+                                                                    className="donation-save-btn"
+                                                                    disabled={savingDonation}
+                                                                >
+                                                                    <Save size={16} />
+                                                                    {savingDonation ? "Saving..." : "Save Changes"}
+                                                                </button>
+
+                                                                <button
+                                                                    type="button"
+                                                                    className="donation-cancel-btn"
+                                                                    onClick={() => {
+                                                                        setEditingDonationId("");
+                                                                        setDonationImageFile(null);
+                                                                    }}
+                                                                    disabled={savingDonation}
+                                                                >
+                                                                    <X size={16} />
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        </form>
+                                                    )}
+
+                                                    <div>
+                                                        <h4>
+                                                            Requests (
+                                                            {donation.requests?.length || 0}
+                                                            )
+                                                        </h4>
+
+                                                        {!donation.requests?.length ? (
+                                                            <p>No requests yet.</p>
+                                                        ) : (
+                                                            donation.requests.map(
+                                                                (request) => (
+                                                                    <div
+                                                                        key={request._id}
+                                                                        className="donation-request"
+                                                                        style={{
+                                                                            padding: "12px",
+                                                                            marginTop: "10px",
+                                                                            border: "1px solid #ddd",
+                                                                            borderRadius: "8px",
+                                                                        }}
+                                                                    >
+                                                                        <p>
+                                                                            NGO:{" "}
+                                                                            {typeof request.ngo === "object"
+                                                                                ? request.ngo?.name ||
+                                                                                request.ngo?.email ||
+                                                                                "NGO"
+                                                                                : `NGO ID: ${request.ngo}`}
+                                                                        </p>
+
+                                                                        <p>
+                                                                            Request status:{" "}
+                                                                            <strong>
+                                                                                {request.status}
+                                                                            </strong>
+                                                                        </p>
+
+                                                                        {request.status === "Pending" &&
+                                                                            donation.status === "Available" && (
+                                                                                <div
+                                                                                    style={{
+                                                                                        display: "flex",
+                                                                                        gap: "10px",
+                                                                                        marginTop: "10px",
+                                                                                        flexWrap: "wrap",
+                                                                                    }}
+                                                                                >
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            handleRequest(
+                                                                                                donation._id,
+                                                                                                request._id,
+                                                                                                "Accepted"
+                                                                                            )
+                                                                                        }
+                                                                                        disabled={
+                                                                                            processing === request._id
+                                                                                        }
+                                                                                    >
+                                                                                        <CheckCircle size={16} />
+                                                                                        {processing === request._id
+                                                                                            ? "Processing..."
+                                                                                            : "Accept"}
+                                                                                    </button>
+
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            handleRequest(
+                                                                                                donation._id,
+                                                                                                request._id,
+                                                                                                "Rejected"
+                                                                                            )
+                                                                                        }
+                                                                                        disabled={
+                                                                                            processing === request._id
+                                                                                        }
+                                                                                    >
+                                                                                        <XCircle size={16} />
+                                                                                        {processing === request._id
+                                                                                            ? "Processing..."
+                                                                                            : "Reject"}
+                                                                                    </button>
+                                                                                </div>
+                                                                            )}
+                                                                    </div>
+                                                                )
+                                                            )
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+
+                        </div>
 
                         <div className="dashboard-section">
                             <div className="section-header">
@@ -3156,6 +3487,7 @@ function DynamicDashboard({
                         </div>
                     </>
                 )}
+
                 {canCreateItems && !isDonor && !isNGO && (
                     <div className="dashboard-section">
                         <div className="section-header">
@@ -3331,136 +3663,138 @@ function DynamicDashboard({
 
             </div>
 
-            {showVerifyPopup && (
-                <div
-                    style={{
-                        position: "fixed",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: "100%",
-                        backgroundColor: "rgba(0, 0, 0, 0.55)",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        zIndex: 999999,
-                        padding: "20px",
-                        boxSizing: "border-box",
-                    }}
-                >
+            {
+                showVerifyPopup && (
                     <div
                         style={{
-                            backgroundColor: "#ffffff",
+                            position: "fixed",
+                            top: 0,
+                            left: 0,
                             width: "100%",
-                            maxWidth: "430px",
-                            padding: "30px",
-                            borderRadius: "18px",
-                            textAlign: "center",
-                            boxShadow: "0 15px 40px rgba(0,0,0,0.2)",
+                            height: "100%",
+                            backgroundColor: "rgba(0, 0, 0, 0.55)",
+                            display: "flex",
+                            justifyContent: "center",
+                            alignItems: "center",
+                            zIndex: 999999,
+                            padding: "20px",
                             boxSizing: "border-box",
                         }}
                     >
                         <div
                             style={{
-                                width: "65px",
-                                height: "65px",
-                                borderRadius: "50%",
-                                backgroundColor: "#f3e8ff",
-                                color: "#7c3aed",
-                                fontSize: "32px",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                margin: "0 auto 18px",
+                                backgroundColor: "#ffffff",
+                                width: "100%",
+                                maxWidth: "430px",
+                                padding: "30px",
+                                borderRadius: "18px",
+                                textAlign: "center",
+                                boxShadow: "0 15px 40px rgba(0,0,0,0.2)",
+                                boxSizing: "border-box",
                             }}
                         >
-                            ৳
-                        </div>
-
-                        <h2
-                            style={{
-                                fontSize: "23px",
-                                fontWeight: "700",
-                                color: "#222",
-                                marginBottom: "12px",
-                            }}
-                        >
-                            Confirm Payment
-                        </h2>
-
-                        <p
-                            style={{
-                                color: "#666",
-                                fontSize: "15px",
-                                lineHeight: "1.6",
-                            }}
-                        >
-                            Have you checked your bKash/Nagad account and confirmed
-                            that the full payment has been received?
-                        </p>
-
-                        <p
-                            style={{
-                                color: "#dc2626",
-                                fontSize: "13px",
-                                marginTop: "12px",
-                            }}
-                        >
-                            Please verify the actual transaction before confirming.
-                        </p>
-
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: "12px",
-                                marginTop: "25px",
-                            }}
-                        >
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setShowVerifyPopup(false);
-                                    setSelectedVerifyOrder(null);
-                                }}
+                            <div
                                 style={{
-                                    flex: 1,
-                                    padding: "12px",
-                                    border: "1px solid #ddd",
-                                    borderRadius: "9px",
-                                    backgroundColor: "#fff",
-                                    color: "#444",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
+                                    width: "65px",
+                                    height: "65px",
+                                    borderRadius: "50%",
+                                    backgroundColor: "#f3e8ff",
+                                    color: "#7c3aed",
+                                    fontSize: "32px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    margin: "0 auto 18px",
                                 }}
                             >
-                                Cancel
-                            </button>
+                                ৳
+                            </div>
 
-                            <button
-                                type="button"
-                                onClick={handleVerifyPayment}
-                                disabled={!!verifyingPayment}
+                            <h2
                                 style={{
-                                    flex: 1,
-                                    padding: "12px",
-                                    border: "none",
-                                    borderRadius: "9px",
-                                    backgroundColor: "#7c3aed",
-                                    color: "#fff",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
-                                    opacity: verifyingPayment ? 0.6 : 1,
+                                    fontSize: "23px",
+                                    fontWeight: "700",
+                                    color: "#222",
+                                    marginBottom: "12px",
                                 }}
                             >
-                                {verifyingPayment
-                                    ? "Verifying..."
-                                    : "Confirm Payment"}
-                            </button>
+                                Confirm Payment
+                            </h2>
+
+                            <p
+                                style={{
+                                    color: "#666",
+                                    fontSize: "15px",
+                                    lineHeight: "1.6",
+                                }}
+                            >
+                                Have you checked your bKash/Nagad account and confirmed
+                                that the full payment has been received?
+                            </p>
+
+                            <p
+                                style={{
+                                    color: "#dc2626",
+                                    fontSize: "13px",
+                                    marginTop: "12px",
+                                }}
+                            >
+                                Please verify the actual transaction before confirming.
+                            </p>
+
+                            <div
+                                style={{
+                                    display: "flex",
+                                    gap: "12px",
+                                    marginTop: "25px",
+                                }}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowVerifyPopup(false);
+                                        setSelectedVerifyOrder(null);
+                                    }}
+                                    style={{
+                                        flex: 1,
+                                        padding: "12px",
+                                        border: "1px solid #ddd",
+                                        borderRadius: "9px",
+                                        backgroundColor: "#fff",
+                                        color: "#444",
+                                        cursor: "pointer",
+                                        fontWeight: "600",
+                                    }}
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleVerifyPayment}
+                                    disabled={!!verifyingPayment}
+                                    style={{
+                                        flex: 1,
+                                        padding: "12px",
+                                        border: "none",
+                                        borderRadius: "9px",
+                                        backgroundColor: "#7c3aed",
+                                        color: "#fff",
+                                        cursor: "pointer",
+                                        fontWeight: "600",
+                                        opacity: verifyingPayment ? 0.6 : 1,
+                                    }}
+                                >
+                                    {verifyingPayment
+                                        ? "Verifying..."
+                                        : "Confirm Payment"}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 }
 

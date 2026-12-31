@@ -329,23 +329,6 @@ a {
 }
 
 
-/* green top line */
-
-.signup-modal::before {
-  content: "";
-
-  position: absolute;
-
-  top: 0;
-  left: 0;
-
-  width: 100%;
-  height: 5px;
-
-  background: #000000;
-
-  border-radius: 20px 20px 0 0;
-}
 
 
 /* heading */
@@ -355,7 +338,7 @@ a {
 
   text-align: center;
 
-  color: #245f2d;
+  color: #020202;
 
   font-size: 27px;
 

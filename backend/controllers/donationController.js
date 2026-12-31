@@ -126,7 +126,169 @@ const createDonation = async (req, res) => {
         });
     }
 };
+// Donor updates their own donation
+const updateDonation = async (req, res) => {
+    try {
+        const {
+            title,
+            description,
+            category,
+            quantity,
+            location,
+            expiryDate,
+        } = req.body;
 
+        const donation = await Donation.findById(req.params.id);
+
+        if (!donation) {
+            return res.status(404).json({
+                message: "Donation not found.",
+            });
+        }
+
+        // Only the original donor can edit
+        if (
+            donation.donor.toString() !==
+            req.user.userId.toString()
+        ) {
+            return res.status(403).json({
+                message: "You can only edit your own donations.",
+            });
+        }
+
+        // Donated items cannot be edited
+        if (donation.status === "Donated") {
+            return res.status(400).json({
+                message: "Completed donations cannot be edited.",
+            });
+        }
+
+        const validCategories = [
+            "Food",
+            "Clothes",
+            "Furniture",
+            "Books",
+            "Other",
+        ];
+
+        if (
+            !title?.trim() ||
+            !description?.trim() ||
+            !location?.trim() ||
+            !validCategories.includes(category)
+        ) {
+            return res.status(400).json({
+                message: "Please provide valid donation details.",
+            });
+        }
+
+        const donationQuantity = Number(quantity);
+
+        if (
+            !Number.isInteger(donationQuantity) ||
+            donationQuantity < 1
+        ) {
+            return res.status(400).json({
+                message: "Quantity must be a positive whole number.",
+            });
+        }
+
+        if (
+            category === "Food" &&
+            (
+                !expiryDate ||
+                new Date(expiryDate) <= new Date()
+            )
+        ) {
+            return res.status(400).json({
+                message: "Food donation must have a future expiry date.",
+            });
+        }
+
+        // Update donation details
+        donation.title = title.trim();
+        donation.description = description.trim();
+        donation.category = category;
+        donation.quantity = donationQuantity;
+        donation.location = location.trim();
+
+        donation.expiryDate =
+            category === "Food" ? expiryDate : undefined;
+
+        // Update image only when a new image is uploaded
+        if (req.file) {
+            donation.image = await uploadDonationImage(req.file);
+        }
+
+        // Edited donations require admin approval again
+        donation.approvalStatus = "Pending";
+        donation.approvedBy = null;
+        donation.approvedAt = null;
+
+        await donation.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Donation updated successfully. Waiting for admin approval.",
+            donation,
+        });
+
+    } catch (err) {
+        console.error("UPDATE DONATION ERROR:", err);
+
+        return res.status(500).json({
+            message: err.message || "Failed to update donation.",
+        });
+    }
+};
+// Donor deletes their own donation
+const deleteDonation = async (req, res) => {
+    try {
+        const donation = await Donation.findById(req.params.id);
+
+        if (!donation) {
+            return res.status(404).json({
+                message: "Donation not found.",
+            });
+        }
+
+        // Only the original donor can delete
+        if (
+            donation.donor.toString() !==
+            req.user.userId.toString()
+        ) {
+            return res.status(403).json({
+                message: "You can only delete your own donations.",
+            });
+        }
+
+        // Completed donations cannot be deleted
+        if (
+            donation.status === "Donated" ||
+            donation.requests.some(
+                (request) => request.status === "Accepted"
+            )
+        ) {
+            return res.status(400).json({
+                message: "This donation has already been accepted and cannot be deleted.",
+            });
+        }
+
+        await Donation.findByIdAndDelete(req.params.id);
+
+        return res.status(200).json({
+            success: true,
+            message: "Donation deleted successfully.",
+        });
+
+    } catch (err) {
+        console.error("DELETE DONATION ERROR:", err);
+
+        return res.status(500).json({
+            message: err.message || "Failed to delete donation.",
+        });
+    }
+};
 // Get all approved donations
 const getDonations = async (req, res) => {
     try {
@@ -478,6 +640,8 @@ const reviewDonation = async (req, res) => {
 
 module.exports = {
     createDonation,
+    updateDonation,
+    deleteDonation,
     getDonations,
     getMyDonations,
     getMyAcceptedDonations,

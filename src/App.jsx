@@ -673,7 +673,6 @@ function App() {
         />
       )}
 
-      {/* Toast Container */}
       <ToastContainer
         position="top-right"
         autoClose={2500}
@@ -682,6 +681,7 @@ function App() {
         closeOnClick
         pauseOnHover
         theme="light"
+        style={{ zIndex: 1000001 }}
       />
 
     </div>

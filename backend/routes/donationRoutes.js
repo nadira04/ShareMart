@@ -8,6 +8,8 @@ const permissionMiddleware = require("../middleware/permissionMiddleware");
 const upload = require("../middleware/uploadMiddleware");
 const {
     createDonation,
+    updateDonation,
+    deleteDonation,
     getDonations,
     getMyDonations,
     getMyAcceptedDonations,
@@ -35,7 +37,24 @@ router.get(
     roleMiddleware("donor"),
     getMyDonations
 );
+// Update own donation
+router.put(
+    "/:id",
+    authMiddleware,
+    roleMiddleware("donor"),
+    permissionMiddleware("donation.update"),
+    upload.single("image"),
+    updateDonation
+);
 
+// Delete own donation
+router.delete(
+    "/:id",
+    authMiddleware,
+    roleMiddleware("donor"),
+    permissionMiddleware("donation.delete"),
+    deleteDonation
+);
 router.get(
     "/my-accepted",
     authMiddleware,

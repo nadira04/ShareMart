@@ -2839,3 +2839,324 @@ footer {
 .order-grand-total {
   font-weight: 700;
 }
+
+/* =====================================
+   DONATION SECTION DROPDOWN
+===================================== */
+
+.donation-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.donation-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  color: #171717;
+  cursor: pointer;
+}
+
+.donation-dropdown-trigger h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.donation-dropdown-trigger svg {
+  transition: transform 0.2s ease;
+}
+
+.donation-dropdown-trigger:hover {
+  color: #347c3d;
+}
+
+/* =====================================
+   DONATION ACTION BUTTONS
+===================================== */
+
+.donation-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+
+.donation-action-buttons button {
+  min-width: 105px;
+  height: 40px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.donation-edit-btn:hover {
+  background: #171717;
+  border-color: #171717;
+  color: #ffffff;
+}
+
+.donation-delete-btn {
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+}
+
+.donation-delete-btn:hover {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+.donation-action-buttons button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   DONATION EDIT FORM
+===================================== */
+
+.donation-edit-form {
+  width: 100%;
+  max-width: 650px;
+  margin: 20px 0;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+}
+
+.donation-edit-form h3 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #171717;
+  margin-bottom: 22px;
+}
+
+.donation-edit-form label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.donation-edit-form .donation-form-control {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #171717;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.donation-edit-form textarea.donation-form-control {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.donation-edit-form input[type="file"].donation-form-control {
+  padding: 9px;
+}
+
+.donation-edit-form .donation-form-control:focus {
+  border-color: #347c3d;
+  box-shadow: 0 0 0 3px rgba(52, 124, 61, 0.1);
+}
+
+.donation-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+  flex-wrap: wrap;
+}
+
+.donation-form-actions button {
+  min-height: 43px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.donation-save-btn {
+  border: 1px solid #171717;
+  background: #ffffff;
+  color: #171717;
+}
+
+.donation-save-btn:hover {
+  background: #171717;
+  color: #ffffff;
+}
+
+.donation-cancel-btn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+}
+
+.donation-cancel-btn:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.donation-form-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+  .donation-section-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .donation-dropdown-trigger h2 {
+    font-size: 20px;
+  }
+
+  .donation-edit-form {
+    max-width: 100%;
+    padding: 17px;
+  }
+
+  .donation-action-buttons button {
+    flex: 1;
+  }
+
+  .donation-form-actions button {
+    flex: 1;
+  }
+}
+
+.my-donations-section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.donation-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.donation-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #111827;
+}
+
+.donation-dropdown-trigger h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.create-donation-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-donation-btn:hover {
+  background: #f9fafb;
+}
+
+.my-donations-section .donation-list {
+  margin-top: 16px;
+}
+
+.my-donations-section .dashboard-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: none;
+}
+
+.donation-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.donation-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #111827;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.donation-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
