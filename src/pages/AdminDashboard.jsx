@@ -63,8 +63,54 @@ function AdminDashboard() {
   const [selectedContact, setSelectedContact] = useState(null);
   const token = localStorage.getItem("token");
 
+  const [emailCategory, setEmailCategory] = useState("all");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailResult, setEmailResult] = useState(null);
+  const sendBulkEmail = async (e) => {
+    e.preventDefault();
 
+    if (!emailSubject.trim() || !emailMessage.trim()) {
+      toast.error("Subject and message are required.");
+      return;
+    }
 
+    const confirmed = window.confirm(
+      `Are you sure you want to send this email to ${emailCategory === "all" ? "ALL USERS" : emailCategory.toUpperCase() + "S"}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setSendingEmail(true);
+      setEmailResult(null);
+
+      const data = await request(
+        `${API}/send-bulk-email`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            recipientType: emailCategory,
+            subject: emailSubject,
+            message: emailMessage
+          })
+        }
+      );
+
+      setEmailResult(data);
+
+      toast.success(data.message);
+
+      setEmailSubject("");
+      setEmailMessage("");
+
+    } catch (error) {
+      toast.error(error.message || "Email sending failed.");
+    } finally {
+      setSendingEmail(false);
+    }
+  };
   const request = async (url, options = {}) => {
     const response = await fetch(url, {
       ...options,
@@ -820,6 +866,14 @@ function AdminDashboard() {
             )}
           </button>
           <button
+            className={`sidebar-item ${activeSection === "bulk-email" ? "active" : ""
+              }`}
+            onClick={() => showSection("bulk-email")}
+          >
+            <Mail size={20} />
+            {sidebarOpen && <span>Bulk Email</span>}
+          </button>
+          <button
             className={`sidebar-item ${activeSection === "roles" ? "active" : ""
               }`}
             onClick={() => showSection("roles")}
@@ -1423,9 +1477,100 @@ function AdminDashboard() {
                   >
                     Close
                   </button>
+
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+
+        {/* Bulk Email Section */}
+
+        {activeSection === "bulk-email" && (
+          <div className="dashboard-section bulk-email-section">
+
+            <div className="section-header">
+              <div>
+                <h2>Bulk Email</h2>
+                <p>
+                  Send announcements and updates to ShareMart members.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={sendBulkEmail}>
+
+              <div className="bulk-email-form">
+
+                <label>
+                  Recipient Category
+                </label>
+
+                <select
+                  value={emailCategory}
+                  onChange={(e) => setEmailCategory(e.target.value)}
+                >
+                  <option value="all">All Users</option>
+                  <option value="user">General Users</option>
+                  <option value="donor">Donors</option>
+                  <option value="seller">Sellers</option>
+                  <option value="ngo">NGOs</option>
+                </select>
+
+                <label>
+                  Email Subject
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="Enter email subject"
+                  value={emailSubject}
+                  maxLength={150}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  required
+                />
+
+                <label>
+                  Email Message
+                </label>
+
+                <textarea
+                  rows={10}
+                  placeholder="Write your email message here..."
+                  value={emailMessage}
+                  maxLength={10000}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  required
+                />
+
+                <button
+                  type="submit"
+                  disabled={sendingEmail}
+                >
+                  {sendingEmail
+                    ? "Sending Emails..."
+                    : "Send Bulk Email"}
+                </button>
+
+              </div>
+
+            </form>
+
+            {emailResult && (
+              <div className="bulk-email-result">
+
+                <h3>Email Sending Results</h3>
+
+                <p>Total Recipients: {emailResult.total}</p>
+
+                <p>Successfully Sent: {emailResult.sent}</p>
+
+                <p>Failed: {emailResult.failed}</p>
+
+              </div>
+            )}
+
           </div>
         )}
 

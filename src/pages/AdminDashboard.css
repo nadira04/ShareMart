@@ -2300,3 +2300,59 @@
     font-size: 13px;
   }
 }
+
+/* Bulk Email */
+
+.bulk-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 750px;
+  padding: 25px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.bulk-email-form label {
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.bulk-email-form input,
+.bulk-email-form select,
+.bulk-email-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.bulk-email-form textarea {
+  resize: vertical;
+}
+
+.bulk-email-form button {
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #222;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bulk-email-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bulk-email-result {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  max-width: 750px;
+}

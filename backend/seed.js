@@ -51,6 +51,10 @@ const permissions = [
   { name: "profile.view", description: "View own profile" },
   { name: "profile.update", description: "Update own profile" },
   { name: "profile.delete", description: "Delete own account" },
+  {
+    name: "email.send",
+    description: "Send bulk emails to users by category"
+  },
 ];
 
 const seed = async () => {

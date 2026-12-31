@@ -4,7 +4,7 @@ const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
 const permissionMiddleware = require("../middleware/permissionMiddleware");
-
+const transporter = require("../config/emailConfig");
 const userModel = require("../models/user");
 const Role = require("../models/role");
 const Permission = require("../models/permission");
@@ -567,4 +567,179 @@ router.delete(
   permissionMiddleware("contact.delete"),
   deleteContact
 );
+
+// ==========================================
+// BULK EMAIL - CATEGORY WISE
+// ==========================================
+
+router.post(
+  "/send-bulk-email",
+  authMiddleware,
+  permissionMiddleware("email.send"),
+  async (req, res) => {
+    try {
+      const { recipientType, subject, message } = req.body;
+
+      // Validate input
+      const allowedTypes = [
+        "all",
+        "user",
+        "donor",
+        "seller",
+        "ngo"
+      ];
+
+      if (!allowedTypes.includes(recipientType)) {
+        return res.status(400).json({
+          message: "Invalid recipient category."
+        });
+      }
+
+      if (
+        typeof subject !== "string" ||
+        typeof message !== "string" ||
+        !subject.trim() ||
+        !message.trim()
+      ) {
+        return res.status(400).json({
+          message: "Subject and message are required."
+        });
+      }
+
+      if (subject.length > 150 || message.length > 10000) {
+        return res.status(400).json({
+          message: "Email content exceeds the allowed limit."
+        });
+      }
+
+      // Fetch users with their roles
+      const users = await userModel
+        .find()
+        .select("name email roles")
+        .populate("roles", "name");
+
+      // Filter recipients by category
+      let recipients = users;
+
+      if (recipientType !== "all") {
+        recipients = users.filter((user) =>
+          user.roles?.some(
+            (role) =>
+              role.name.toLowerCase() === recipientType
+          )
+        );
+      }
+
+      // Remove invalid and duplicate emails
+      const uniqueRecipients = [
+        ...new Map(
+          recipients
+            .filter(
+              (user) =>
+                user.email &&
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)
+            )
+            .map((user) => [
+              user.email.trim().toLowerCase(),
+              user
+            ])
+        ).values()
+      ];
+
+      if (uniqueRecipients.length === 0) {
+        return res.status(400).json({
+          message: "No recipients found in this category."
+        });
+      }
+
+      // HTML escaping
+      const escapeHtml = (value) =>
+        value.replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[char]);
+
+      const safeMessage = escapeHtml(message.trim())
+        .replace(/\r?\n/g, "<br>");
+
+      let sent = 0;
+      let failed = 0;
+
+      // Send in small batches to avoid SMTP overload
+      const batchSize = 5;
+
+      for (
+        let i = 0;
+        i < uniqueRecipients.length;
+        i += batchSize
+      ) {
+        const batch = uniqueRecipients.slice(
+          i,
+          i + batchSize
+        );
+
+        const results = await Promise.allSettled(
+          batch.map((user) =>
+            transporter.sendMail({
+              from: `"ShareMart" <${process.env.EMAIL_USER}>`,
+              to: user.email,
+              subject: subject.trim(),
+
+              text: message.trim(),
+
+              html: `
+                <div style="
+                  font-family: Arial, sans-serif;
+                  line-height: 1.7;
+                  color: #333;
+                ">
+                  <h2 style="color: #2f7d3c;">
+                    ShareMart
+                  </h2>
+
+                  <p>Hello ${escapeHtml(user.name || "User")},</p>
+
+                  <p>${safeMessage}</p>
+
+                  <br />
+
+                  <p>
+                    Thank you for being part of ShareMart.
+                  </p>
+                </div>
+              `
+            })
+          )
+        );
+
+        sent += results.filter(
+          (result) => result.status === "fulfilled"
+        ).length;
+
+        failed += results.filter(
+          (result) => result.status === "rejected"
+        ).length;
+      }
+
+      return res.status(200).json({
+        success: true,
+        total: uniqueRecipients.length,
+        sent,
+        failed,
+        message: `Bulk email completed. ${sent} sent, ${failed} failed.`
+      });
+
+    } catch (error) {
+      console.error("Bulk Email Error:", error);
+
+      return res.status(500).json({
+        message: "Failed to send bulk emails."
+      });
+    }
+  }
+);
+
 module.exports = router;
