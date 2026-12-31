@@ -2,6 +2,7 @@
 const userModel = require("../models/user");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const Role = require("../models/role");
 
 const signup = async (req, res) => {
   try {
@@ -51,7 +52,15 @@ const signup = async (req, res) => {
         message: "Phone number already exists",
       });
     }
+    const defaultUserRole = await Role.findOne({
+      name: "user"
+    });
 
+    if (!defaultUserRole) {
+      return res.status(500).json({
+        message: "Default user role not found. Please run seed."
+      });
+    }
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await userModel.create({
@@ -59,7 +68,7 @@ const signup = async (req, res) => {
       email,
       phone,
       password: hashedPassword,
-      roles: ["user"],
+      roles: [defaultUserRole._id],
     });
 
     res.status(201).json({
