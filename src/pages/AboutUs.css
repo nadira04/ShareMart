@@ -365,16 +365,33 @@
     margin: 0;
 }
 
-/* Mission & Vision */
+/* Mission & Vision Cards */
 .about-mission {
     padding: 80px 0;
     border-bottom: 1px solid var(--sm-border);
+    border-radius: 10px;
+    transition: background-color 0.4s ease;
 }
 
 .about-mission-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 48px;
+    gap: 28px;
+}
+
+.about-mission-block {
+    background: var(--sm-surface);
+    border: 1px solid var(--sm-border);
+    border-top: 3px solid var(--sm-primary);
+    border-radius: 10px;
+    padding: 32px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    transition: box-shadow 0.35s ease, border-color 0.35s ease, transform 0.25s ease;
+}
+
+.about-mission-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .about-mission-block h3 {
@@ -389,6 +406,29 @@
     font-size: 15px;
     line-height: 1.8;
     margin: 0;
+}
+
+/* Highlight Animation on Button Click */
+.about-mission.is-highlighted {
+    animation: mission-section-highlight 1.8s ease;
+}
+
+.about-mission.is-highlighted .about-mission-block {
+    border-color: var(--sm-accent);
+    background: #ffffff;
+    box-shadow:
+        0 0 0 3px rgba(180, 83, 9, 0.18),
+        0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+@keyframes mission-section-highlight {
+    0% {
+        background-color: #fff7df;
+    }
+
+    100% {
+        background-color: transparent;
+    }
 }
 
 /* Impact */
@@ -506,24 +546,42 @@
     }
 }
 
-.about-mission:target {
-    scroll-margin-top: 28px;
-    animation: mission-section-highlight 1.4s ease;
+/* Button Reset */
+.about-primary-btn {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
 }
 
-.about-mission:target .about-mission-card,
-.about-mission:target .about-vision-card {
+/* Mission Highlight Animation */
+.about-mission {
+    border-radius: 10px;
+    transition: background-color 0.4s ease;
+}
+
+.about-mission-block {
+    padding: 24px;
+    border-radius: 8px;
+    transition: box-shadow 0.35s ease, background-color 0.35s ease;
+}
+
+.about-mission.is-highlighted {
+    animation: mission-section-highlight 1s ease;
+}
+
+.about-mission.is-highlighted .about-mission-block {
+    background: var(--sm-surface);
     box-shadow:
-        0 0 0 3px rgba(180, 83, 9, 0.12),
+        0 0 0 3px rgba(180, 83, 9, 0.2),
         0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
 @keyframes mission-section-highlight {
     0% {
-        background: #fff7df;
+        background-color: #fff7df;
     }
 
     100% {
-        background: transparent;
+        background-color: transparent;
     }
 }

@@ -5,7 +5,128 @@ const mongoose = require("mongoose");
 const Order = require("../models/order");
 const Product = require("../models/product");
 const EmailOtp = require("../models/emailOtp");
+const transporter = require("../config/emailConfig");
+// =====================================
+// CUSTOMER ORDER STATUS EMAIL
+// =====================================
 
+const sendOrderStatusEmail = async (order, item) => {
+    try {
+        const customerEmail = order.customer?.email;
+
+        if (!customerEmail) {
+            console.log("Customer email not found.");
+            return;
+        }
+
+        const status = item.status;
+
+        const statusMessages = {
+            Processing:
+                "Your order is now being processed by the seller.",
+
+            Shipped:
+                "Good news! Your order has been shipped.",
+
+            Delivered:
+                "Your order has been successfully delivered.",
+        };
+
+        const subject = `ShareMart Order Update - ${status}`;
+
+        const message = statusMessages[status];
+
+        const mailOptions = {
+            from: `"ShareMart" <${process.env.EMAIL_USER}>`,
+
+            to: customerEmail,
+
+            subject: subject,
+
+            html: `
+                <div style="
+                    font-family: Arial, sans-serif;
+                    max-width: 600px;
+                    margin: auto;
+                    padding: 25px;
+                    border: 1px solid #eeeeee;
+                    border-radius: 10px;
+                ">
+
+                    <h2 style="color: #1e3a5f;">
+                        ShareMart Order Update
+                    </h2>
+
+                    <p>
+                        Hello ${order.customer.name},
+                    </p>
+
+                    <p>
+                        ${message}
+                    </p>
+
+                    <div style="
+                        background: #f5f7fa;
+                        padding: 18px;
+                        border-radius: 8px;
+                        margin: 20px 0;
+                    ">
+
+                        <p>
+                            <strong>Order Number:</strong>
+                            ${order.orderNumber}
+                        </p>
+
+                        <p>
+                            <strong>Product:</strong>
+                            ${item.productName}
+                        </p>
+
+                        <p>
+                            <strong>Quantity:</strong>
+                            ${item.quantity}
+                        </p>
+
+                        <p>
+                            <strong>Order Status:</strong>
+                            <span style="
+                                color: #1e3a5f;
+                                font-weight: bold;
+                            ">
+                                ${status}
+                            </span>
+                        </p>
+
+                    </div>
+
+                    <p>
+                        Thank you for choosing ShareMart.
+                    </p>
+
+                    <p>
+                        Best Regards,<br/>
+                        ShareMart Team
+                    </p>
+
+                </div>
+            `,
+        };
+
+        await transporter.sendMail(mailOptions);
+
+        console.log(
+            `Order status email sent to ${customerEmail}`
+        );
+
+    } catch (error) {
+
+        console.error(
+            "CUSTOMER ORDER EMAIL ERROR:",
+            error.message
+        );
+
+    }
+};
 const DELIVERY_CHARGE = 60;
 
 const ALLOWED_PAYMENT_METHODS = [
@@ -1080,7 +1201,11 @@ const updateSellerOrderItemStatus = async (req, res) => {
             order.overallStatus = "Partially Completed";
         }
 
+        // Save updated order status
         await order.save();
+
+        // Send email notification to customer
+        await sendOrderStatusEmail(order, item);
 
         return res.status(200).json({
             message: "Order status updated successfully.",

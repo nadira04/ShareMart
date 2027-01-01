@@ -2356,3 +2356,8 @@
   border-radius: 10px;
   max-width: 750px;
 }
+
+.donation-card.listing-card .donation-action-button {
+  margin-top: 20px;
+  align-self: flex-center;
+}

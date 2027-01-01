@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import "./AboutUs.css";
 
@@ -48,6 +49,25 @@ const wasteCategories = [
 ];
 
 function AboutUs() {
+    const missionRef = useRef(null);
+    const [highlightMission, setHighlightMission] = useState(false);
+
+    const handleScrollToMission = () => {
+        missionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+        });
+
+        setHighlightMission(false);
+        setTimeout(() => {
+            setHighlightMission(true);
+        }, 50);
+
+        setTimeout(() => {
+            setHighlightMission(false);
+        }, 1000);
+    };
+
     return (
         <div className="about-page">
             {/* Hero Section */}
@@ -66,9 +86,13 @@ function AboutUs() {
                     </p>
 
                     <div className="about-hero-actions">
-                        <a href="#our-mission" className="about-primary-btn">
+                        <button
+                            type="button"
+                            onClick={handleScrollToMission}
+                            className="about-primary-btn"
+                        >
                             Read our mission <ArrowRight size={17} />
-                        </a>
+                        </button>
                     </div>
                 </div>
 
@@ -123,7 +147,6 @@ function AboutUs() {
             <section className="about-statistics">
                 <div className="about-section-heading left-aligned">
                     <h2>Food waste in Bangladesh</h2>
-
                 </div>
 
                 <div className="about-chart-panel about-chart-full">
@@ -218,7 +241,11 @@ function AboutUs() {
             </section>
 
             {/* Mission & Vision */}
-            <section className="about-mission" id="our-mission">
+            <section
+                className={`about-mission ${highlightMission ? "is-highlighted" : ""}`}
+                id="our-mission"
+                ref={missionRef}
+            >
                 <div className="about-mission-grid">
                     <div className="about-mission-block">
                         <h3>Our Mission</h3>
