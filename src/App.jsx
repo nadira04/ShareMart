@@ -661,12 +661,11 @@ function App() {
       )}
 
       <ToastContainer
-        position="top-center"
+        position="top-right"
         autoClose={3000}
         newestOnTop
         closeOnClick
         pauseOnHover
-        theme="colored"
       />
 
     </div>

@@ -505,3 +505,25 @@
         margin-bottom: 56px;
     }
 }
+
+.about-mission:target {
+    scroll-margin-top: 28px;
+    animation: mission-section-highlight 1.4s ease;
+}
+
+.about-mission:target .about-mission-card,
+.about-mission:target .about-vision-card {
+    box-shadow:
+        0 0 0 3px rgba(180, 83, 9, 0.12),
+        0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+@keyframes mission-section-highlight {
+    0% {
+        background: #fff7df;
+    }
+
+    100% {
+        background: transparent;
+    }
+}

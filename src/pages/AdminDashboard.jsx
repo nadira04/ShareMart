@@ -956,14 +956,7 @@ function AdminDashboard() {
         {/* Dashboard Overview */}
         {activeSection === "dashboard" && (
           <>
-            <div className="dashboard-welcome">
-              <div>
-                <h2>Welcome back, Admin! 👋</h2>
-                <p>
-                  Here's what's happening with your ShareMart platform today.
-                </p>
-              </div>
-            </div>
+
 
             <div className="dashboard-cards">
               <div className="dashboard-card">
