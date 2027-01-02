@@ -305,9 +305,9 @@ function App() {
 
   const goHome = () => {
     resetPages();
-
     setSelectedCategory("");
     setSearchQuery("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const goToDashboard = () => {

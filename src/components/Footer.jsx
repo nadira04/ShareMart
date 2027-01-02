@@ -17,17 +17,28 @@ function Footer({
       <div className="container footer-grid">
 
         <div className="footer-brand">
-          <h2>
-            Share<span>Mart</span>
-          </h2>
+
+          {/* ShareMart Logo */}
+
+          <div className="footer-logo">
+
+            <div className="logo-icon">
+              ♻
+            </div>
+
+            <span className="brand-text">
+              Share<span>Mart</span><i>.</i>
+            </span>
+
+          </div>
 
           <p>
             A community platform for sharing food,
             reducing waste, and giving products a
             second life.
           </p>
-        </div>
 
+        </div>
         <div>
           <h3>Quick Links</h3>
 

@@ -30,7 +30,7 @@ function AdminDashboard() {
   useEffect(() => {
     if (message) {
       toast.success(message, {
-        position: "top-center",
+        position: "top-right",
         autoClose: 3000,
         theme: "colored",
       });
@@ -41,7 +41,7 @@ function AdminDashboard() {
   useEffect(() => {
     if (error) {
       toast.error(error, {
-        position: "top-center",
+        position: "top-right",
         autoClose: 4000,
         theme: "colored",
       });
@@ -380,7 +380,7 @@ function AdminDashboard() {
 
     if (!roleName.trim()) {
       toast.error("Role name is required.", {
-        position: "top-center",
+        position: "top-right",
         autoClose: 3000,
       });
       return;
@@ -412,7 +412,7 @@ function AdminDashboard() {
 
     if (!roleName.trim()) {
       toast.error("Role name is required.", {
-        position: "top-center",
+        position: "top-right",
         autoClose: 3000,
       });
       return;
@@ -478,7 +478,7 @@ function AdminDashboard() {
 
     if (!permissionName.trim()) {
       toast.error("Permission name is required.", {
-        position: "top-center",
+        position: "top-right",
         autoClose: 3000,
       });
       return;
@@ -514,7 +514,10 @@ function AdminDashboard() {
     e.preventDefault();
 
     if (!permissionName.trim()) {
-      alert("Permission name is required.");
+      toast.error("Permission name is required.", {
+        position: "top-right",
+        autoClose: 3000,
+      });
       return;
     }
 

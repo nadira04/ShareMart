@@ -445,7 +445,7 @@ a {
 /* button hover */
 
 .signup-submit:hover {
-  background: #256b31;
+  background: #676f68;
 
   transform: translateY(-1px);
 
@@ -703,7 +703,7 @@ a {
 }
 
 .add-product-container form button:hover {
-  background: #256531;
+  background: #636a65;
   transform: translateY(-1px);
 }
 
@@ -1017,9 +1017,26 @@ a {
   transition: all 0.3s ease;
 }
 
-.view-details-btn:hover {
-  background-color: #24632f;
+.view-details-btn:hover:not(:disabled) {
+  background-color: #636a65;
   transform: translateY(-2px);
+}
+
+/* Stock Out Button */
+
+.view-details-btn:disabled {
+  background-color: #999999;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+  pointer-events: none;
+}
+
+.view-details-btn:disabled:hover {
+  background-color: #999999;
+  transform: none;
+  cursor: not-allowed;
 }
 
 /* Login Required Popup */
@@ -1111,7 +1128,7 @@ a {
 }
 
 .popup-login-btn:hover {
-  background: #245f32;
+  background: #616562;
   transform: translateY(-2px);
 }
 

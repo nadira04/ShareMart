@@ -3244,3 +3244,44 @@ footer {
   font-style: normal;
   color: inherit;
 }
+
+/* Footer ShareMart Logo */
+
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.footer-logo .logo-icon {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+
+  font-size: 25px;
+
+  background: #000000;
+
+  color: #ffffff;
+}
+
+.footer-logo .brand-text {
+  font-size: 27px;
+  font-weight: 800;
+  color: #000000;
+}
+
+.footer-logo .brand-text span {
+  color: #000000;
+}
+
+.footer-logo .brand-text i {
+  color: #000000;
+  font-style: normal;
+}

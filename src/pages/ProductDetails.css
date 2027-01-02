@@ -22,7 +22,7 @@
 }
 
 .back-marketplace-btn:hover {
-    color: #1e5729;
+    color: #575a58;
 }
 
 .product-details-card {
@@ -164,7 +164,7 @@
 }
 
 .order-now-btn:hover {
-    background: #24632f;
+    background: #575a58;
     transform: translateY(-2px);
 }
 
@@ -182,7 +182,7 @@
 }
 
 .call-seller-btn:hover {
-    background: #24632f;
+    background: #575a58;
     transform: translateY(-2px);
 }
 
@@ -353,7 +353,7 @@
 }
 
 .order-confirm-btn:hover {
-    background: #24632f;
+    background: #575a58;
 }
 
 .order-confirm-btn:disabled {

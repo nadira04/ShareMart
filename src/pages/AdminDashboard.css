@@ -403,7 +403,7 @@
 }
 
 .user-actions>div>button:hover {
-  background: #256631;
+  background: #5c5d5c;
 }
 
 /* User Cards */
@@ -629,7 +629,7 @@
 }
 
 .save-role-btn:hover {
-  background: #256631;
+  background: #5c5d5c;
 }
 
 .delete-user-btn,
@@ -789,7 +789,7 @@
 }
 
 .save-permission-btn:hover {
-  background: #256631;
+  background: #5c5d5c;
 }
 
 .permissions-list {
@@ -1546,7 +1546,7 @@
 }
 
 .create-permission-btn:hover {
-  background: #256530;
+  background: #5c5d5c;
 }
 
 .cancel-permission-btn {
