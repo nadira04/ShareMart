@@ -1,15 +1,85 @@
-import { useState } from "react";
-import { MapPin, Loader2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { MapPin, Loader2, ExternalLink } from "lucide-react";
 
-function LocationPicker({ value, onChange, placeholder = "Enter pickup location" }) {
+function LocationPicker({
+    value = "",
+    onChange,
+    placeholder = "Type address or click Use My Location",
+}) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [suggestions, setSuggestions] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [searching, setSearching] = useState(false);
+    const wrapperRef = useRef(null);
+
+    // বাইরে ক্লিক করলে ড্রপডাউন বন্ধ হবে
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+                setShowSuggestions(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    // টাইপ করার পর Address Autocomplete সার্চ (Debounce সহ)
+    useEffect(() => {
+        const query = typeof value === "string" ? value.trim() : "";
+        if (!showSuggestions || query.length < 3) {
+            setSuggestions([]);
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            try {
+                setSearching(true);
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+                        query
+                    )}&limit=5&accept-language=en&countrycodes=bd`
+                );
+                const data = await res.json();
+                setSuggestions(Array.isArray(data) ? data : []);
+            } catch {
+                setSuggestions([]);
+            } finally {
+                setSearching(false);
+            }
+        }, 400);
+
+        return () => clearTimeout(timer);
+    }, [value, showSuggestions]);
+
+    // GPS বন্ধ থাকলে IP দিয়ে আনুমানিক শহর বের করার Fallback
+    const fallbackToIpLocation = async () => {
+        try {
+            const res = await fetch("https://ipapi.co/json/");
+            const data = await res.json();
+            if (data?.city) {
+                const approx = [data.city, data.region, data.country_name]
+                    .filter(Boolean)
+                    .join(", ");
+                onChange(approx);
+                setError("Device GPS blocked — approximate city added. Please refine if needed.");
+            } else {
+                setError("Location blocked. Please type your area above to pick from suggestions.");
+            }
+        } catch {
+            setError("Location blocked. Please type your area above to pick from suggestions.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleGetCurrentLocation = () => {
         setError("");
+        setShowSuggestions(false);
 
         if (!navigator.geolocation) {
-            setError("Your browser does not support location detection.");
+            setLoading(true);
+            fallbackToIpLocation();
             return;
         }
 
@@ -20,11 +90,9 @@ function LocationPicker({ value, onChange, placeholder = "Enter pickup location"
                 const { latitude, longitude } = position.coords;
 
                 try {
-                    // Free OpenStreetMap Reverse Geocoding API
                     const response = await fetch(
                         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`
                     );
-
                     const data = await response.json();
 
                     if (data?.display_name) {
@@ -33,31 +101,43 @@ function LocationPicker({ value, onChange, placeholder = "Enter pickup location"
                         onChange(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
                     }
                 } catch {
-                    // নেটওয়ার্ক বা API সমস্যা হলে শুধু lat, lng বসিয়ে দেবে
                     onChange(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
                 } finally {
                     setLoading(false);
                 }
             },
-            (err) => {
-                setLoading(false);
-                if (err.code === 1) {
-                    setError("Location permission denied. Please allow access or type manually.");
-                } else {
-                    setError("Could not detect location. Please try again.");
-                }
+            () => {
+                // Windows/Browser পারমিশন ব্লক থাকলে IP fallback চেষ্টা করবে
+                fallbackToIpLocation();
             },
-            { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
         );
     };
 
+    const handleSelectSuggestion = (place) => {
+        onChange(place.display_name);
+        setSuggestions([]);
+        setShowSuggestions(false);
+        setError("");
+    };
+
+    const safeValue = typeof value === "string" ? value : "";
+    const googleMapsSearchUrl = safeValue.trim()
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(safeValue)}`
+        : "https://www.google.com/maps";
+
     return (
-        <div style={{ width: "100%" }}>
+        <div ref={wrapperRef} style={{ width: "100%", position: "relative" }}>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <input
                     type="text"
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
+                    value={safeValue}
+                    onChange={(e) => {
+                        onChange(e.target.value);
+                        setShowSuggestions(true);
+                        setError("");
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
                     placeholder={placeholder}
                     required
                     style={{
@@ -118,11 +198,86 @@ function LocationPicker({ value, onChange, placeholder = "Enter pickup location"
                 </button>
             </div>
 
-            {error && (
-                <p style={{ color: "#d93025", fontSize: "12px", marginTop: "6px" }}>
-                    {error}
-                </p>
+            {/* Autocomplete Suggestions Dropdown */}
+            {showSuggestions && (searching || suggestions.length > 0) && (
+                <ul
+                    style={{
+                        position: "absolute",
+                        top: "calc(100% + 4px)",
+                        left: 0,
+                        right: 0,
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "8px",
+                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
+                        listStyle: "none",
+                        margin: 0,
+                        padding: "4px 0",
+                        zIndex: 1000,
+                        maxHeight: "220px",
+                        overflowY: "auto",
+                    }}
+                >
+                    {searching && (
+                        <li style={{ padding: "8px 12px", fontSize: "13px", color: "#6b7280" }}>
+                            Searching places...
+                        </li>
+                    )}
+                    {!searching &&
+                        suggestions.map((place) => (
+                            <li
+                                key={place.place_id}
+                                onClick={() => handleSelectSuggestion(place)}
+                                style={{
+                                    padding: "9px 12px",
+                                    fontSize: "13px",
+                                    color: "#1f2937",
+                                    cursor: "pointer",
+                                    borderBottom: "1px solid #f3f4f6",
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = "#eff6ff";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = "#ffffff";
+                                }}
+                            >
+                                {place.display_name}
+                            </li>
+                        ))}
+                </ul>
             )}
+
+            {/* Google Maps Helper Link */}
+            <div style={{ marginTop: "6px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                {error ? (
+                    <p style={{ color: "#d93025", fontSize: "12px", margin: 0 }}>
+                        {error}
+                    </p>
+                ) : (
+                    <span style={{ fontSize: "12px", color: "#6b7280" }}>
+                        Start typing your area to see suggestions.
+                    </span>
+                )}
+
+                <a
+                    href={googleMapsSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontSize: "12px",
+                        color: "#1e3a5f",
+                        fontWeight: "600",
+                        textDecoration: "none",
+                    }}
+                >
+                    Open in Google Maps
+                    <ExternalLink size={12} />
+                </a>
+            </div>
         </div>
     );
 }
