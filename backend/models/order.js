@@ -71,7 +71,6 @@ const orderSchema = new mongoose.Schema(
             required: true,
         },
 
-        // REGULAR, DISCOUNT or SECOND_HAND
         orderType: {
             type: String,
             enum: [
@@ -147,7 +146,7 @@ const orderSchema = new mongoose.Schema(
             type: String,
             enum: [
                 "COD",
-                "SSLCOMMERZ",
+                "MONEYBAG",
                 "BKASH",
                 "NAGAD",
                 "DIRECT",
@@ -164,6 +163,33 @@ const orderSchema = new mongoose.Schema(
                 "Refunded",
             ],
             default: "Pending",
+        },
+
+        moneybagPayment: {
+            sessionId: {
+                type: String,
+                default: "",
+            },
+
+            transactionId: {
+                type: String,
+                default: "",
+            },
+
+            checkoutUrl: {
+                type: String,
+                default: "",
+            },
+
+            verified: {
+                type: Boolean,
+                default: false,
+            },
+
+            verifiedAt: {
+                type: Date,
+                default: null,
+            },
         },
 
         manualPayment: {

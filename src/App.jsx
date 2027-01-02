@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import AboutUs from "./pages/AboutUs";
@@ -31,7 +31,7 @@ const API_URL = (
 ).replace(/\/$/, "");
 
 const CART_STORAGE_KEY = "sharemart_discount_cart";
-
+const PENDING_PAYMENT_KEY = "sharemart_pending_moneybag_payment";
 function App() {
   const [authMode, setAuthMode] = useState(null);
 
@@ -39,12 +39,12 @@ function App() {
     !!localStorage.getItem("token")
   );
 
-  // Main Pages
+
   const [showDashboard, setShowDashboard] = useState(false);
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showAddDiscountProduct, setShowAddDiscountProduct] =
     useState(false);
-
+  const paymentReturnHandled = useRef(false);
   const [showMarketplace, setShowMarketplace] = useState(false);
   const [showDiscountPage, setShowDiscountPage] = useState(false);
   const [showDiscountDetails, setShowDiscountDetails] = useState(false);
@@ -57,7 +57,7 @@ function App() {
     useState(null);
   const [showAboutUs, setShowAboutUs] = useState(false);
 
-  // Cart State - Load saved cart from localStorage
+
   const [cartItems, setCartItems] = useState(() => {
     try {
       const savedCart = localStorage.getItem(CART_STORAGE_KEY);
@@ -80,25 +80,24 @@ function App() {
     }
   });
 
-  // Products currently being checked out
+
   const [checkoutItems, setCheckoutItems] = useState([]);
 
-  // Track Checkout Source
+
   const [checkoutFromCart, setCheckoutFromCart] = useState(false);
 
-  // Donation Pages
   const [showAddDonation, setShowAddDonation] = useState(false);
   const [showDonationPage, setShowDonationPage] = useState(false);
   const [showMyRequests, setShowMyRequests] = useState(false);
 
-  // Search
+
   const [selectedCategory, setSelectedCategory] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Contact
+
   const [showContact, setShowContact] = useState(false);
 
-  // Save Cart to localStorage
+
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -110,7 +109,9 @@ function App() {
     }
   }, [cartItems]);
 
-  // Toast Message
+
+
+
   const showToast = (message, type = "success") => {
     if (type === "error") {
       toast.error(message);
@@ -121,7 +122,55 @@ function App() {
     }
   };
 
-  // Reset All Pages
+  useEffect(() => {
+    if (paymentReturnHandled.current) return;
+
+    paymentReturnHandled.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("payment");
+
+    if (!paymentStatus) return;
+
+    if (paymentStatus === "success") {
+      try {
+        const pendingPayment = JSON.parse(
+          localStorage.getItem(PENDING_PAYMENT_KEY) || "null"
+        );
+
+        if (pendingPayment?.productIds) {
+          const orderedIds = pendingPayment.productIds.map(String);
+
+          setCartItems((previousItems) =>
+            previousItems.filter(
+              (item) =>
+                !orderedIds.includes(String(item.product._id))
+            )
+          );
+        }
+
+        showToast("Payment successful! Your order is confirmed.", "success");
+      } catch (error) {
+        console.error("Payment return handling error:", error);
+        showToast("Payment successful. Please check your order history.");
+      }
+
+      localStorage.removeItem(PENDING_PAYMENT_KEY);
+    } else if (paymentStatus === "cancelled") {
+      showToast("Payment was cancelled. Your cart is safe.", "warning");
+    } else {
+      showToast(
+        "Payment verification failed. Please check your order status.",
+        "error"
+      );
+    }
+
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname
+    );
+
+  }, []);
   const resetPages = () => {
     setShowDashboard(false);
     setShowAddProduct(false);
@@ -149,7 +198,7 @@ function App() {
     setDonationRequestOpen(false);
   };
 
-  // Login
+
   const handleLoginSuccess = () => {
     setIsLoggedIn(true);
     setAuthMode(null);
@@ -157,7 +206,7 @@ function App() {
     showToast("Login successful!", "success");
   };
 
-  // Logout
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -169,7 +218,6 @@ function App() {
     showToast("Logout successful!", "success");
   };
 
-  // Current User
   let user = null;
 
   try {
@@ -188,13 +236,13 @@ function App() {
 
   const isAdmin = userRoles.includes("admin");
 
-  // Total Cart Quantity
+
   const cartCount = cartItems.reduce(
     (total, item) => total + Number(item.quantity || 0),
     0
   );
 
-  // Add Product to Cart
+
   const handleAddToCart = (product) => {
     if (!product?._id) {
       showToast("Invalid product.", "error");
@@ -257,7 +305,7 @@ function App() {
     showToast("Product added to cart!", "success");
   };
 
-  // Update Cart Quantity
+
   const updateCartQuantity = (productId, newQuantity) => {
     const quantity = Number(newQuantity);
 
@@ -290,7 +338,7 @@ function App() {
     );
   };
 
-  // Remove Product from Cart
+
   const removeFromCart = (productId) => {
     setCartItems((previousItems) =>
       previousItems.filter(
@@ -301,7 +349,6 @@ function App() {
     showToast("Product removed from cart.", "success");
   };
 
-  // Navigation Functions
 
   const goHome = () => {
     resetPages();
@@ -352,7 +399,7 @@ function App() {
     setDonationRequestOpen(openRequest);
     setShowDonationDetails(true);
   };
-  // Open Discount Product Details
+
   const goToDiscountProductDetails = (product) => {
     resetPages();
 
@@ -360,13 +407,13 @@ function App() {
     setShowDiscountDetails(true);
   };
 
-  // Open Cart
+
   const goToDiscountCart = () => {
     resetPages();
     setShowDiscountCart(true);
   };
 
-  // Checkout Entire Cart
+
   const goToCartCheckout = () => {
     if (cartItems.length === 0) {
       showToast("Your cart is empty.", "error");
@@ -388,7 +435,7 @@ function App() {
     setShowDiscountCheckout(true);
   };
 
-  // Buy Now - Single Product Checkout
+
   const goToDiscountCheckout = () => {
     if (!selectedDiscountProduct) {
       showToast("Please select a product first.", "error");
@@ -410,31 +457,29 @@ function App() {
     setShowDiscountCheckout(true);
   };
 
-  // Back to Cart
+
   const backToDiscountCart = () => {
     setShowDiscountCheckout(false);
     setShowDiscountCart(true);
   };
 
-  // Back to Discount Product Details
   const backToDiscountDetails = () => {
     setShowDiscountCheckout(false);
     setShowDiscountDetails(true);
   };
 
-  // Contact
+
   const goToContact = () => {
     resetPages();
     setShowContact(true);
   };
 
-  // Add Discount Product
   const goToAddDiscountProduct = () => {
     resetPages();
     setShowAddDiscountProduct(true);
   };
 
-  // Submit Discount Order
+
   const handleDiscountOrder = async (orderData) => {
     try {
       const token = localStorage.getItem("token");
@@ -456,11 +501,34 @@ function App() {
         throw new Error(data.message || "Failed to place order.");
       }
 
-      showToast("Order placed successfully!", "success");
-
       console.log("Saved Order:", data.order);
 
-      // Remove only successfully ordered products from cart
+
+      if (orderData.paymentMethod === "MONEYBAG") {
+        if (!data.checkoutUrl) {
+          throw new Error("Moneybag checkout URL was not received.");
+        }
+
+
+        localStorage.setItem(
+          PENDING_PAYMENT_KEY,
+          JSON.stringify({
+            orderNumber: data.order?.orderNumber,
+            productIds: checkoutItems.map(
+              (item) => String(item.product._id)
+            ),
+          })
+        );
+
+
+        window.location.assign(data.checkoutUrl);
+
+        return;
+      }
+
+
+      showToast("Order placed successfully!", "success");
+
       const orderedIds = checkoutItems.map(
         (item) => String(item.product._id)
       );
@@ -489,7 +557,7 @@ function App() {
     }
   };
 
-  // Active Navbar Page
+
   const activePage = showAboutUs
     ? "about"
     : showContact

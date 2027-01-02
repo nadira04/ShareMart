@@ -31,7 +31,7 @@ function DiscountCheckout({
     const [sendingOtp, setSendingOtp] = useState(false);
     const [placingOrder, setPlacingOrder] = useState(false);
 
-    // Support both cart checkout and single-product Buy Now
+
     const checkoutItems = cartItems.length > 0
         ? cartItems
         : product
@@ -103,7 +103,7 @@ function DiscountCheckout({
         return phone;
     };
 
-    // Send OTP
+
     const handleSendOtp = async () => {
         const email = formData.email.trim().toLowerCase();
 
@@ -159,7 +159,7 @@ function DiscountCheckout({
         }
     };
 
-    // Verify OTP
+
     const verifyOtp = async () => {
         const response = await fetch(
             `${API_URL}/api/email-otp/verify`,
@@ -185,7 +185,7 @@ function DiscountCheckout({
         return true;
     };
 
-    // Place Order
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -290,7 +290,7 @@ function DiscountCheckout({
 
                         <div className="checkout-left">
 
-                            {/* Customer Information */}
+
                             <div className="checkout-card">
                                 <h2>Customer Information</h2>
 
@@ -344,14 +344,13 @@ function DiscountCheckout({
                                 </div>
                             </div>
 
-                            {/* Payment Methods */}
                             <div className="checkout-card">
                                 <h2>Payment Method</h2>
 
                                 <div className="payment-options">
                                     {[
                                         ["COD", "Cash on Delivery"],
-                                        ["SSLCOMMERZ", "Online Payment (SSLCommerz Demo)"],
+                                        ["MONEYBAG", "Online Payment (Moneybag)"],
                                         ["BKASH", "bKash (01796047492)"],
                                         ["NAGAD", "Nagad (01796047492)"],
                                     ].map(([value, label]) => (
@@ -362,6 +361,7 @@ function DiscountCheckout({
                                         >
                                             <input
                                                 type="radio"
+                                                name="paymentMethod"
                                                 value={value}
                                                 checked={paymentMethod === value}
                                                 onChange={(e) => {
@@ -381,7 +381,7 @@ function DiscountCheckout({
                                     ))}
                                 </div>
 
-                                {/* Manual Payment */}
+
                                 {isManualPayment && (
                                     <div className="manual-payment-section">
 
@@ -467,7 +467,7 @@ function DiscountCheckout({
                             </div>
                         </div>
 
-                        {/* Order Summary */}
+
                         <div className="checkout-right">
                             <div className="checkout-card order-summary">
 

@@ -55,16 +55,53 @@ const DELIVERY_CHARGE = 60;
 
 const ALLOWED_PAYMENT_METHODS = [
     "COD",
-    "SSLCOMMERZ",
+    "MONEYBAG",
     "BKASH",
     "NAGAD",
 ];
 
+const restoreMoneybagOrderStock = async (orderId) => {
+    const session = await mongoose.startSession();
 
-// =====================================
-// COMMON ORDER CREATION FUNCTION
-// Supports single product + multiple cart products
-// =====================================
+    try {
+        await session.withTransaction(async () => {
+            const order = await Order.findOne({
+                _id: orderId,
+                paymentMethod: "MONEYBAG",
+                paymentStatus: "Pending",
+            }).session(session);
+
+            if (!order) return;
+
+            for (const item of order.items) {
+                if (item.stockRestored) continue;
+
+                await Product.updateOne(
+                    { _id: item.product },
+                    {
+                        $inc: {
+                            stockQuantity: item.quantity,
+                        },
+                    },
+                    { session }
+                );
+
+                item.stockRestored = true;
+                item.status = "Cancelled";
+            }
+
+            order.paymentStatus = "Failed";
+            order.overallStatus = "Cancelled";
+
+            order.markModified("items");
+
+            await order.save({ session });
+        });
+    } finally {
+        await session.endSession();
+    }
+};
+
 const createOrder = async (req, res, isDiscount) => {
     const session = await mongoose.startSession();
 
@@ -91,14 +128,21 @@ const createOrder = async (req, res, isDiscount) => {
 
         const email = customer.email.trim().toLowerCase();
 
-        if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+        const normalizedPaymentMethod = String(paymentMethod || "")
+            .trim()
+            .toUpperCase();
+
+        console.log("RECEIVED PAYMENT METHOD:", paymentMethod);
+        console.log("NORMALIZED PAYMENT METHOD:", normalizedPaymentMethod);
+
+        if (!ALLOWED_PAYMENT_METHODS.includes(normalizedPaymentMethod)) {
             return res.status(400).json({
                 message: "Invalid payment method.",
+                receivedPaymentMethod: paymentMethod,
             });
         }
 
-        // Support old single-product checkout
-        // and new multiple-product cart checkout.
+
         let orderItems = [];
 
         if (Array.isArray(requestedItems)) {
@@ -118,7 +162,7 @@ const createOrder = async (req, res, isDiscount) => {
             });
         }
 
-        // Validate and combine duplicate products.
+
         const quantityMap = new Map();
 
         for (const item of orderItems) {
@@ -158,8 +202,8 @@ const createOrder = async (req, res, isDiscount) => {
         }
 
         const isManual =
-            paymentMethod === "BKASH" ||
-            paymentMethod === "NAGAD";
+            normalizedPaymentMethod === "BKASH" ||
+            normalizedPaymentMethod === "NAGAD";
 
         if (
             isManual &&
@@ -194,7 +238,6 @@ const createOrder = async (req, res, isDiscount) => {
             const savedItems = [];
             let subtotal = 0;
 
-            // Reserve stock for every product in the same transaction.
             for (const [id, itemQuantity] of quantityMap.entries()) {
                 const product = await Product.findOneAndUpdate(
                     {
@@ -272,13 +315,14 @@ const createOrder = async (req, res, isDiscount) => {
 
             subtotal = Number(subtotal.toFixed(2));
 
-            // Delivery charge is applied only once.
             const deliveryCharge = DELIVERY_CHARGE;
 
             const totalAmount = Number(
                 (subtotal + deliveryCharge).toFixed(2)
             );
-
+            if (normalizedPaymentMethod === "MONEYBAG" && totalAmount < 10) {
+                throw new Error("MONEYBAG_MIN_AMOUNT");
+            }
             const orderNumber =
                 "SM-" +
                 Date.now() +
@@ -305,8 +349,7 @@ const createOrder = async (req, res, isDiscount) => {
                 subtotal,
                 deliveryCharge,
                 totalAmount,
-
-                paymentMethod,
+                paymentMethod: normalizedPaymentMethod,
                 paymentStatus: "Pending",
 
                 manualPayment: isManual
@@ -337,6 +380,128 @@ const createOrder = async (req, res, isDiscount) => {
                 );
             }
         });
+
+        if (normalizedPaymentMethod === "MONEYBAG") {
+            const moneybagBaseUrl = (
+                process.env.MONEYBAG_BASE_URL ||
+                "https://sandbox.api.moneybag.com.bd"
+            ).replace(/\/$/, "");
+
+            const apiKey = process.env.MONEYBAG_API_KEY;
+
+            const frontendUrl = (
+                process.env.FRONTEND_URL ||
+                "https://share-mart.vercel.app"
+            ).replace(/\/$/, "");
+
+            const backendUrl = (
+                process.env.RENDER_EXTERNAL_URL ||
+                "https://sharemart.onrender.com"
+            ).replace(/\/$/, "");
+
+            if (!apiKey) {
+                await restoreMoneybagOrderStock(createdOrder._id);
+
+                return res.status(500).json({
+                    message: "Moneybag configuration is missing.",
+                });
+            }
+
+            const returnUrl =
+                `${backendUrl}/api/orders/moneybag/return` +
+                `?order_id=${encodeURIComponent(createdOrder.orderNumber)}`;
+
+            const checkoutPayload = {
+                order_id: createdOrder.orderNumber,
+                order_amount: createdOrder.totalAmount.toFixed(2),
+                currency: "BDT",
+                order_description: `ShareMart ${isDiscount ? "Discount" : "Product"} Order`,
+                checkout_source: "WEBSITE_CHECKOUT",
+
+                success_url: returnUrl,
+                cancel_url: `${returnUrl}&result=cancel`,
+                fail_url: `${returnUrl}&result=fail`,
+
+                customer: {
+                    name: createdOrder.customer.name,
+                    email: createdOrder.customer.email,
+                    phone: createdOrder.customer.phone,
+                    address: createdOrder.customer.address,
+                    country: "Bangladesh",
+                },
+            };
+
+            try {
+                const response = await fetch(
+                    `${moneybagBaseUrl}/api/v2/payments/checkout`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-Merchant-API-Key": apiKey,
+                        },
+                        body: JSON.stringify(checkoutPayload),
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success || !result.data?.checkout_url) {
+                    console.error(
+                        "MONEYBAG CHECKOUT RESPONSE:",
+                        response.status,
+                        result.message || "Checkout request failed"
+                    );
+
+                    const definiteRejectionStatuses = [400, 401, 403, 404, 422];
+
+                    if (definiteRejectionStatuses.includes(response.status)) {
+                        await restoreMoneybagOrderStock(createdOrder._id);
+
+                        return res.status(502).json({
+                            message:
+                                "Moneybag rejected the checkout request. Please try again.",
+                        });
+                    }
+
+                    return res.status(502).json({
+                        message:
+                            "Payment session status is uncertain. Please contact support before retrying.",
+                        orderNumber: createdOrder.orderNumber,
+                    });
+                }
+
+                createdOrder.moneybagPayment = {
+                    sessionId: result.data.session_id || "",
+                    checkoutUrl: result.data.checkout_url,
+                    transactionId: "",
+                    verified: false,
+                    verifiedAt: null,
+                };
+
+                await createdOrder.save();
+
+                return res.status(201).json({
+                    message: "Moneybag checkout created successfully.",
+                    order: createdOrder,
+                    checkoutUrl: result.data.checkout_url,
+                });
+
+            } catch (error) {
+
+                console.error(
+                    "MONEYBAG CHECKOUT NETWORK ERROR:",
+                    error.message
+                );
+
+                return res.status(502).json({
+                    message:
+                        "Payment session status is uncertain. Please contact support before retrying.",
+                    orderNumber: createdOrder.orderNumber,
+                });
+            }
+        }
+
 
         return res.status(201).json({
             message: "Order placed successfully!",
@@ -369,6 +534,11 @@ const createOrder = async (req, res, isDiscount) => {
                 message: "A product has an invalid price.",
             });
         }
+        if (error.message === "MONEYBAG_MIN_AMOUNT") {
+            return res.status(400).json({
+                message: "Moneybag payment requires a minimum order amount of 10 BDT.",
+            });
+        }
 
         return res.status(500).json({
             message: "Failed to place order. Please try again.",
@@ -380,24 +550,17 @@ const createOrder = async (req, res, isDiscount) => {
     }
 };
 
-// =====================================
-// DISCOUNT PRODUCT ORDER
-// =====================================
+
 const createDiscountOrder = async (req, res) => {
     return createOrder(req, res, true);
 };
 
-// =====================================
-// NORMAL PRODUCT ORDER
-// =====================================
+
 const createProductOrder = async (req, res) => {
     return createOrder(req, res, false);
 };
 
-// =====================================
-// SECOND-HAND PRODUCT ORDER REQUEST
-// Stock will NOT decrease here.
-// =====================================
+
 const createSecondHandOrder = async (req, res) => {
     try {
         const {
@@ -467,7 +630,7 @@ const createSecondHandOrder = async (req, res) => {
             });
         }
 
-        // Check available stock without decreasing it.
+
         if (product.stockQuantity < orderQuantity) {
             return res.status(409).json({
                 message: "Not enough stock available.",
@@ -547,10 +710,7 @@ const createSecondHandOrder = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER ACCEPT SECOND-HAND ORDER
-// Stock decreases only after acceptance.
-// =====================================
+
 const acceptSecondHandOrder = async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -593,7 +753,7 @@ const acceptSecondHandOrder = async (req, res) => {
                 throw new Error("OWN_ORDER");
             }
 
-            // Recheck and decrease stock atomically.
+
             const updatedProduct = await Product.findOneAndUpdate(
                 {
                     _id: item.product,
@@ -661,10 +821,7 @@ const acceptSecondHandOrder = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER REJECT SECOND-HAND ORDER
-// Stock remains unchanged.
-// =====================================
+
 const rejectSecondHandOrder = async (req, res) => {
     try {
         const { orderId } = req.params;
@@ -702,7 +859,6 @@ const rejectSecondHandOrder = async (req, res) => {
         order.items[0].status = "Cancelled";
         order.overallStatus = "Cancelled";
 
-        // No stock restoration is needed.
         await order.save();
 
         return res.status(200).json({
@@ -719,10 +875,7 @@ const rejectSecondHandOrder = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER MARK SECOND-HAND PAYMENT AS PAID
-// Only after actually receiving payment.
-// =====================================
+
 const markSecondHandPaymentPaid = async (req, res) => {
     try {
         const { orderId } = req.params;
@@ -787,9 +940,7 @@ const markSecondHandPaymentPaid = async (req, res) => {
     }
 };
 
-// =====================================
-// CUSTOMER ORDER HISTORY
-// =====================================
+
 const getMyOrders = async (req, res) => {
     try {
         const orders = await Order.find({
@@ -811,9 +962,7 @@ const getMyOrders = async (req, res) => {
     }
 };
 
-// =====================================
-// CUSTOMER CANCEL ORDER
-// =====================================
+
 const cancelMyOrder = async (req, res) => {
     const session = await mongoose.startSession();
 
@@ -842,7 +991,7 @@ const cancelMyOrder = async (req, res) => {
                 throw new Error("ALREADY_CANCELLED");
             }
 
-            // Paid orders need a separate refund process.
+
             if (order.paymentStatus === "Paid") {
                 throw new Error("REFUND_REQUIRED");
             }
@@ -886,8 +1035,7 @@ const cancelMyOrder = async (req, res) => {
                 item.stockRestored = true;
                 item.status = "Cancelled";
 
-                // Second-hand pending orders never reserved stock.
-                // Therefore, do not increase stock when cancelling them.
+
                 if (order.orderType !== "SECOND_HAND") {
                     await Product.updateOne(
                         { _id: item.product },
@@ -942,9 +1090,7 @@ const cancelMyOrder = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER: CUSTOMER ORDERS
-// =====================================
+
 const getSellerOrders = async (req, res) => {
     try {
         const sellerId = new mongoose.Types.ObjectId(req.user.userId);
@@ -976,9 +1122,7 @@ const getSellerOrders = async (req, res) => {
     }
 };
 
-// =====================================
-// SELLER: UPDATE OWN ORDER ITEM STATUS
-// =====================================
+
 const updateSellerOrderItemStatus = async (req, res) => {
     try {
         const { orderId, itemId } = req.params;
@@ -1035,8 +1179,7 @@ const updateSellerOrderItemStatus = async (req, res) => {
             });
         }
 
-        // Second-hand DIRECT orders do not require
-        // payment confirmation before processing.
+
         if (
             order.orderType !== "SECOND_HAND" &&
             order.paymentMethod !== "COD" &&
@@ -1063,7 +1206,6 @@ const updateSellerOrderItemStatus = async (req, res) => {
             });
         }
 
-        // Second-hand order must be accepted first.
         if (
             order.orderType === "SECOND_HAND" &&
             item.status === "Pending"
@@ -1075,7 +1217,7 @@ const updateSellerOrderItemStatus = async (req, res) => {
 
         item.status = status;
 
-        // COD PAYMENT STATUS UPDATE
+
         if (order.paymentMethod === "COD") {
             const allItemsCompleted = order.items.every(
                 (orderItem) =>
@@ -1092,7 +1234,7 @@ const updateSellerOrderItemStatus = async (req, res) => {
             }
         }
 
-        // Calculate overall order status.
+
         const itemStatuses = order.items.map(
             (orderItem) => orderItem.status
         );
@@ -1125,10 +1267,10 @@ const updateSellerOrderItemStatus = async (req, res) => {
             order.overallStatus = "Partially Completed";
         }
 
-        // Save updated order status
+
         await order.save();
 
-        // Send email notification to customer
+
         await sendOrderStatusEmail(order, item);
 
         return res.status(200).json({
@@ -1159,7 +1301,7 @@ const getSellerAnalytics = async (req, res) => {
                     $or: [
                         {
                             paymentMethod: {
-                                $in: ["SSLCOMMERZ", "BKASH", "NAGAD", "DIRECT"],
+                                $in: ["MONEYBAG", "BKASH", "NAGAD", "DIRECT"],
                             },
                             paymentStatus: "Paid",
                         },
@@ -1306,9 +1448,143 @@ const getSellerAnalytics = async (req, res) => {
 };
 
 
-// =====================================
-// SELLER: VERIFY MANUAL PAYMENT
-// =====================================
+const moneybagPaymentReturn = async (req, res) => {
+    const frontendUrl = (
+        process.env.FRONTEND_URL ||
+        "https://share-mart.vercel.app"
+    ).replace(/\/$/, "");
+
+    const redirectToFrontend = (status) => {
+        return res.redirect(
+            `${frontendUrl}/?payment=${status}`
+        );
+    };
+
+    try {
+        const { order_id, transaction_id } = req.query;
+
+        if (!order_id) {
+            return redirectToFrontend("verification_failed");
+        }
+
+        const order = await Order.findOne({
+            orderNumber: order_id,
+            paymentMethod: "MONEYBAG",
+        });
+
+        if (!order) {
+            return redirectToFrontend("verification_failed");
+        }
+
+        if (
+            order.paymentStatus === "Paid" &&
+            order.moneybagPayment?.verified
+        ) {
+            return redirectToFrontend("success");
+        }
+
+
+        if (!transaction_id) {
+            return redirectToFrontend("cancelled");
+        }
+
+        const moneybagBaseUrl = (
+            process.env.MONEYBAG_BASE_URL ||
+            "https://sandbox.api.moneybag.com.bd"
+        ).replace(/\/$/, "");
+
+        const apiKey = process.env.MONEYBAG_API_KEY;
+
+        const response = await fetch(
+            `${moneybagBaseUrl}/api/v2/payments/verify/${encodeURIComponent(transaction_id)}`,
+            {
+                method: "GET",
+                headers: {
+                    "X-Merchant-API-Key": apiKey,
+                    "Content-Type": "application/json",
+                },
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success || !result.data) {
+            console.error(
+                "MONEYBAG VERIFICATION FAILED:",
+                response.status
+            );
+
+            return redirectToFrontend("verification_failed");
+        }
+
+        const payment = result.data;
+
+        const verifiedAmount = Number(payment.amount);
+        const expectedAmount = Number(order.totalAmount);
+
+        const isValidPayment =
+            payment.verified === true &&
+            String(payment.status).toUpperCase() === "SUCCESS" &&
+            String(payment.order_id) === String(order.orderNumber) &&
+            String(payment.transaction_id) === String(transaction_id) &&
+            String(payment.currency).toUpperCase() === "BDT" &&
+            Number.isFinite(verifiedAmount) &&
+            verifiedAmount === expectedAmount;
+
+        if (!isValidPayment) {
+            console.error(
+                "MONEYBAG PAYMENT DETAILS DID NOT MATCH ORDER:",
+                order.orderNumber
+            );
+
+            return redirectToFrontend("verification_failed");
+        }
+
+
+        const updatedOrder = await Order.findOneAndUpdate(
+            {
+                _id: order._id,
+                paymentMethod: "MONEYBAG",
+                paymentStatus: "Pending",
+                "moneybagPayment.verified": false,
+                "moneybagPayment.sessionId": order.moneybagPayment.sessionId,
+            },
+            {
+                $set: {
+                    paymentStatus: "Paid",
+                    "moneybagPayment.transactionId": transaction_id,
+                    "moneybagPayment.verified": true,
+                    "moneybagPayment.verifiedAt": new Date(),
+                },
+            },
+            { new: true }
+        );
+
+        if (!updatedOrder) {
+            const latestOrder = await Order.findById(order._id);
+
+            if (
+                latestOrder?.paymentStatus === "Paid" &&
+                latestOrder?.moneybagPayment?.verified
+            ) {
+                return redirectToFrontend("success");
+            }
+
+            return redirectToFrontend("verification_failed");
+        }
+
+        return redirectToFrontend("success");
+
+    } catch (error) {
+        console.error(
+            "MONEYBAG PAYMENT RETURN ERROR:",
+            error.message
+        );
+
+        return redirectToFrontend("verification_failed");
+    }
+};
+
 const verifyManualPayment = async (req, res) => {
     try {
         const { orderId } = req.params;
@@ -1392,9 +1668,6 @@ const verifyManualPayment = async (req, res) => {
     }
 };
 
-// =====================================
-// EXPORT CONTROLLERS
-// =====================================
 module.exports = {
     createDiscountOrder,
     createProductOrder,
@@ -1412,4 +1685,5 @@ module.exports = {
     getSellerAnalytics,
 
     verifyManualPayment,
+    moneybagPaymentReturn,
 };
