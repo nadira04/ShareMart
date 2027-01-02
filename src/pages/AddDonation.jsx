@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Heart, ArrowLeft, ImagePlus, X } from "lucide-react";
 import "./AdminDashboard.css";
-
+import LocationPicker from "../components/LocationPicker";
 const API = (
     import.meta.env.VITE_API_URL || "https://sharemart.onrender.com"
 ).replace(/\/$/, "") + "/api";
@@ -306,19 +306,15 @@ function AddDonation({ onBack, onSuccess }) {
                             <label htmlFor="location">
                                 Pickup Location *
                             </label>
-
-                            <input
-                                id="location"
-                                name="location"
+                            <LocationPicker
                                 value={form.location}
-                                onChange={handleChange}
-                                placeholder="Enter location"
-                                required
-                                style={{
-                                    width: "100%",
-                                    padding: "12px",
-                                    marginTop: "6px",
-                                }}
+                                onChange={(newLocation) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        location: newLocation,
+                                    }))
+                                }
+                                placeholder="Enter location or click Use My Location"
                             />
                         </div>
 

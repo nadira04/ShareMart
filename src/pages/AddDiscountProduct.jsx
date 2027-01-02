@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import LocationPicker from "../components/LocationPicker";
 
 function AddDiscountProduct({ onBack }) {
     const [formData, setFormData] = useState({
@@ -249,13 +250,16 @@ function AddDiscountProduct({ onBack }) {
                     </div>
 
                     <div className="form-group">
-                        <label>Location</label>
-                        <input
-                            type="text"
-                            name="location"
+                        <label>Location *</label>
+                        <LocationPicker
                             value={formData.location}
-                            onChange={handleChange}
-                            required
+                            onChange={(newLocation) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    location: newLocation,
+                                }))
+                            }
+                            placeholder="Enter location or click Use My Location"
                         />
                     </div>
 

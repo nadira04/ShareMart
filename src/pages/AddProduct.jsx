@@ -201,11 +201,15 @@ function AddProduct({ onBack }) {
                     </div>
 
                     <div className="form-group">
-                        <label>Location</label>
                         <label>Pickup Location *</label>
                         <LocationPicker
-                            value={location}
-                            onChange={(newLocation) => setLocation(newLocation)}
+                            value={formData.location}
+                            onChange={(newLocation) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    location: newLocation,
+                                }))
+                            }
                             placeholder="Enter pickup address or click Use My Location"
                         />
                     </div>

@@ -12,8 +12,6 @@ function LocationPicker({
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [searching, setSearching] = useState(false);
     const wrapperRef = useRef(null);
-
-    // বাইরে ক্লিক করলে ড্রপডাউন বন্ধ হবে
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
@@ -24,7 +22,6 @@ function LocationPicker({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // টাইপ করার পর Address Autocomplete সার্চ (Debounce সহ)
     useEffect(() => {
         const query = typeof value === "string" ? value.trim() : "";
         if (!showSuggestions || query.length < 3) {
@@ -52,13 +49,13 @@ function LocationPicker({
         return () => clearTimeout(timer);
     }, [value, showSuggestions]);
 
-    // GPS বন্ধ থাকলে IP দিয়ে আনুমানিক শহর বের করার Fallback
+
     const fallbackToIpLocation = async () => {
         try {
-            const res = await fetch("https://ipapi.co/json/");
+            const res = await fetch("https://ipwho.is/");
             const data = await res.json();
-            if (data?.city) {
-                const approx = [data.city, data.region, data.country_name]
+            if (data?.success && data?.city) {
+                const approx = [data.city, data.region, data.country]
                     .filter(Boolean)
                     .join(", ");
                 onChange(approx);
@@ -107,7 +104,7 @@ function LocationPicker({
                 }
             },
             () => {
-                // Windows/Browser পারমিশন ব্লক থাকলে IP fallback চেষ্টা করবে
+
                 fallbackToIpLocation();
             },
             { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
@@ -198,7 +195,7 @@ function LocationPicker({
                 </button>
             </div>
 
-            {/* Autocomplete Suggestions Dropdown */}
+
             {showSuggestions && (searching || suggestions.length > 0) && (
                 <ul
                     style={{
@@ -248,7 +245,7 @@ function LocationPicker({
                 </ul>
             )}
 
-            {/* Google Maps Helper Link */}
+
             <div style={{ marginTop: "6px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
                 {error ? (
                     <p style={{ color: "#d93025", fontSize: "12px", margin: 0 }}>
