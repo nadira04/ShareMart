@@ -156,9 +156,55 @@ const DiscountProductDetails = ({
 
                             <div className="discount-information-box">
                                 <span>Location</span>
-                                <strong>
-                                    {product.location || "Not specified"}
-                                </strong>
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: "8px",
+                                        marginTop: "4px",
+                                    }}
+                                >
+                                    <strong>{product.location || "Not specified"}</strong>
+
+                                    {product.location && (
+                                        <a
+                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                                product.location
+                                            )}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="discount-map-badge"
+                                            style={{
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                fontSize: "12px",
+                                                fontWeight: 600,
+                                                color: "#163252",
+                                                backgroundColor: "#dbeafe",
+                                                border: "1px solid #93c5fd",
+                                                padding: "5px 11px",
+                                                borderRadius: "999px",
+                                                lineHeight: 1,
+                                                whiteSpace: "nowrap",
+                                                textDecoration: "none",
+                                                transition: "all 0.2s ease",
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                e.currentTarget.style.backgroundColor = "#1e3a5f";
+                                                e.currentTarget.style.color = "#ffffff";
+                                                e.currentTarget.style.borderColor = "#1e3a5f";
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                e.currentTarget.style.backgroundColor = "#dbeafe";
+                                                e.currentTarget.style.color = "#163252";
+                                                e.currentTarget.style.borderColor = "#93c5fd";
+                                            }}
+                                        >
+                                            View on Google Maps
+                                        </a>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="discount-information-box">

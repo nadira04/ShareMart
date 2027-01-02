@@ -266,9 +266,57 @@ Thank you.`;
 
                         <div className="details-location">
                             <h3>📍 Pickup Address</h3>
-                            <p>
-                                {product.location || "Address not provided"}
-                            </p>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                    gap: "10px",
+                                    marginTop: "6px",
+                                }}
+                            >
+                                <p style={{ margin: 0 }}>
+                                    {product.location || "Address not provided"}
+                                </p>
+
+                                {product.location && (
+                                    <a
+                                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                            product.location
+                                        )}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="product-map-badge"
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            fontSize: "12px",
+                                            fontWeight: 600,
+                                            color: "#163252",
+                                            backgroundColor: "#dbeafe",
+                                            border: "1px solid #93c5fd",
+                                            padding: "5px 11px",
+                                            borderRadius: "999px",
+                                            lineHeight: 1,
+                                            whiteSpace: "nowrap",
+                                            textDecoration: "none",
+                                            transition: "all 0.2s ease",
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.backgroundColor = "#1e3a5f";
+                                            e.currentTarget.style.color = "#ffffff";
+                                            e.currentTarget.style.borderColor = "#1e3a5f";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.backgroundColor = "#dbeafe";
+                                            e.currentTarget.style.color = "#163252";
+                                            e.currentTarget.style.borderColor = "#93c5fd";
+                                        }}
+                                    >
+                                        View on Google Maps
+                                    </a>
+                                )}
+                            </div>
                         </div>
 
                         <div className="details-seller">

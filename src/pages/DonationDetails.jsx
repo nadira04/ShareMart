@@ -183,11 +183,64 @@ function DonationDetails({ donation, onBack, openRequestInitially = false }) {
                             Quantity: {donation.quantity}
                         </p>
 
-                        <p className="donation-detail">
-                            <MapPin size={18} />
-                            {donation.location}
-                        </p>
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                donation.location || ""
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="donation-detail donation-map-link"
+                            style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: "10px",
+                                color: "#1e3a5f",
+                                textDecoration: "none",
+                                cursor: "pointer",
+                                lineHeight: 1.4,
+                            }}
+                            onMouseEnter={(e) => {
+                                const badge = e.currentTarget.querySelector(".map-badge");
+                                if (badge) {
+                                    badge.style.backgroundColor = "#1e3a5f";
+                                    badge.style.color = "#ffffff";
+                                    badge.style.borderColor = "#1e3a5f";
+                                }
+                            }}
+                            onMouseLeave={(e) => {
+                                const badge = e.currentTarget.querySelector(".map-badge");
+                                if (badge) {
+                                    badge.style.backgroundColor = "#dbeafe";
+                                    badge.style.color = "#163252";
+                                    badge.style.borderColor = "#93c5fd";
+                                }
+                            }}
+                        >
+                            <MapPin size={18} style={{ flexShrink: 0 }} />
 
+                            <span>{donation.location || "Location not provided"}</span>
+
+                            <span
+                                className="map-badge"
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    fontSize: "12px",
+                                    fontWeight: "600",
+                                    color: "#163252",
+                                    backgroundColor: "#dbeafe",
+                                    border: "1px solid #93c5fd",
+                                    padding: "5px 11px",
+                                    borderRadius: "999px",
+                                    lineHeight: 1,
+                                    whiteSpace: "nowrap",
+                                    transition: "all 0.2s ease",
+                                }}
+                            >
+                                View on Google Maps
+                            </span>
+                        </a>
                         {donation.expiryDate && (
                             <p className="donation-detail">
                                 <Calendar size={18} />
